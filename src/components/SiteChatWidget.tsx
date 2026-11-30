@@ -148,13 +148,14 @@ export function SiteChatWidget() {
   const sendDisabled = busy || cooldown || !input.trim();
 
   return (
-    <div className={styles.wrap}>
+    <div className={`${styles.wrap}${open ? ` ${styles.wrapOpen}` : ""}`}>
       <div
-        className={styles.panel}
+        className={`${styles.panel}${open ? ` ${styles.panelOpen}` : ""}`}
         id={panelId}
         role="dialog"
         aria-label="Справка RevenShare"
-        hidden={!open}
+        aria-hidden={!open}
+        inert={!open || undefined}
       >
         <div className={styles.head}>
           <p className={styles.headTitle}>RevenShare</p>
@@ -222,11 +223,12 @@ export function SiteChatWidget() {
 
       <button
         type="button"
-        className={styles.fab}
+        className={`${styles.fab}${open ? ` ${styles.fabOpen}` : ""}`}
         aria-expanded={open}
         aria-controls={panelId}
-        aria-label={open ? "Скрыть справку" : "Открыть справку"}
-        onClick={() => setOpen((v) => !v)}
+        aria-label="Открыть справку"
+        tabIndex={open ? -1 : undefined}
+        onClick={() => setOpen(true)}
       >
         <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
           <path

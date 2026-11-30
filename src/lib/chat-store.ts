@@ -63,6 +63,26 @@ export async function getChatSession(id: string): Promise<ChatSession | null> {
   return store.sessions.find((s) => s.id === id) ?? null;
 }
 
+export async function deleteChatSessions(ids: string[]): Promise<number> {
+  const want = new Set(ids.filter(Boolean));
+  if (want.size === 0) return 0;
+  const store = await readStore();
+  const before = store.sessions.length;
+  store.sessions = store.sessions.filter((s) => !want.has(s.id));
+  const removed = before - store.sessions.length;
+  if (removed > 0) await writeStore(store);
+  return removed;
+}
+
+export async function clearAllChatSessions(): Promise<number> {
+  const store = await readStore();
+  const removed = store.sessions.length;
+  if (removed === 0) return 0;
+  store.sessions = [];
+  await writeStore(store);
+  return removed;
+}
+
 export async function appendChatTurn(input: {
   sessionId?: string;
   ip: string;

@@ -258,6 +258,43 @@ export function AdminPanel({
     }
   }
 
+  async function deleteChats(ids: string[]) {
+    if (ids.length === 0) return;
+    setChatBusy(true);
+    try {
+      const res = await fetch(`${apiBase}/chats`, {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ids }),
+      });
+      const json = await readJson<{ ok?: boolean; removed?: number }>(res);
+      if (!res.ok || !json?.ok) return;
+      setChats((prev) => prev.filter((c) => !ids.includes(c.id)));
+      if (openChat && ids.includes(openChat.id)) setOpenChat(null);
+    } finally {
+      setChatBusy(false);
+    }
+  }
+
+  async function clearAllChats() {
+    if (chats.length === 0) return;
+    if (!window.confirm(`Удалить все чаты (${chats.length})?`)) return;
+    setChatBusy(true);
+    try {
+      const res = await fetch(`${apiBase}/chats`, {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ all: true }),
+      });
+      const json = await readJson<{ ok?: boolean }>(res);
+      if (!res.ok || !json?.ok) return;
+      setChats([]);
+      setOpenChat(null);
+    } finally {
+      setChatBusy(false);
+    }
+  }
+
   async function readJson<T>(res: Response): Promise<T | null> {
     const text = await res.text();
     if (!text) return null;
@@ -557,9 +594,21 @@ export function AdminPanel({
               </button>
             ) : null}
             {section === "chats" ? (
-              <button type="button" className={styles.btn} onClick={() => refreshChats()}>
-                Обновить
-              </button>
+              <>
+                <button type="button" className={styles.btn} onClick={() => refreshChats()}>
+                  Обновить
+                </button>
+                {chats.length > 0 && !openChat ? (
+                  <button
+                    type="button"
+                    className={styles.btn}
+                    disabled={chatBusy}
+                    onClick={() => void clearAllChats()}
+                  >
+                    Очистить все
+                  </button>
+                ) : null}
+              </>
             ) : null}
             {section === "boards" ? (
               <button type="button" className={styles.btn} onClick={() => refreshBoards()}>
@@ -653,6 +702,17 @@ export function AdminPanel({
                   <span className={styles.mono} title={openChat.id}>
                     {openChat.id.slice(0, 8)}…
                   </span>
+                  <button
+                    type="button"
+                    className={styles.btn}
+                    disabled={chatBusy}
+                    onClick={() => {
+                      if (!window.confirm("Удалить этот чат?")) return;
+                      void deleteChats([openChat.id]);
+                    }}
+                  >
+                    Удалить
+                  </button>
                 </div>
                 <div className={styles.chatThread}>
                   {openChat.messages.map((m, i) => (
@@ -714,14 +774,28 @@ export function AdminPanel({
                       <td className={styles.mono}>{chat.ip}</td>
                       <td className={styles.muted}>{chat.messageCount}</td>
                       <td className={styles.right}>
-                        <button
-                          type="button"
-                          className={styles.btn}
-                          disabled={chatBusy}
-                          onClick={() => openChatSession(chat.id)}
-                        >
-                          Открыть
-                        </button>
+                        <div className={styles.actions}>
+                          <button
+                            type="button"
+                            className={styles.btn}
+                            disabled={chatBusy}
+                            onClick={() => openChatSession(chat.id)}
+                          >
+                            Открыть
+                          </button>
+                          <button
+                            type="button"
+                            className={styles.btn}
+                            disabled={chatBusy}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              if (!window.confirm("Удалить этот чат?")) return;
+                              void deleteChats([chat.id]);
+                            }}
+                          >
+                            Удалить
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))}
