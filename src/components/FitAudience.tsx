@@ -18,15 +18,29 @@ const WHY = [
   "Рост от лендинга до CRM правками по запросу",
 ];
 
-export function FitAudience() {
+export function FitAudience({
+  showHeader = true,
+  id = "fit",
+}: {
+  showHeader?: boolean;
+  id?: string;
+}) {
   return (
-    <section className={styles.section} id="fit" aria-labelledby="fit-title">
+    <section
+      className={`${styles.section}${showHeader ? "" : ` ${styles.compact}`}`}
+      id={id || undefined}
+      aria-labelledby={showHeader ? "fit-title" : undefined}
+    >
       <div className={styles.inner}>
-        <p className={styles.eyebrow}>Отбор</p>
-        <h2 id="fit-title">Кому подходит модель</h2>
-        <p className={styles.sub}>
-          Берём проекты, где сайт реально приводит заявки — не «сдачу макета».
-        </p>
+        {showHeader ? (
+          <>
+            <p className={styles.eyebrow}>Отбор</p>
+            <h2 id="fit-title">Кому подходит модель</h2>
+            <p className={styles.sub}>
+              Берём проекты, где сайт реально приводит заявки — не «сдачу макета».
+            </p>
+          </>
+        ) : null}
 
         <div className={styles.grid}>
           <div className={`${styles.card} ${styles.yesCard}`}>

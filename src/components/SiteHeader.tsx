@@ -1,22 +1,18 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useId, useState } from "react";
 import { BrandReveal } from "@/components/BrandReveal";
 import { IP } from "@/lib/ip";
+import { HEADER_NAV } from "@/lib/site-nav";
 import styles from "./SiteHeader.module.css";
-
-const NAV = [
-  { href: "#how", label: "Как работает" },
-  { href: "#terms", label: "Условия" },
-  { href: "#fit", label: "Кому подходит" },
-  { href: "#case", label: "Кейсы" },
-  { href: "#faq", label: "FAQ" },
-] as const;
 
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
   const menuId = useId();
+  const pathname = usePathname();
+  const leadHref = pathname === "/privacy" ? "/#lead" : "#lead";
 
   useEffect(() => {
     if (!open) return;
@@ -48,17 +44,17 @@ export function SiteHeader() {
         </Link>
 
         <nav className={styles.nav} aria-label="Разделы">
-          {NAV.map((item) => (
-            <a key={item.href} href={item.href}>
+          {HEADER_NAV.map((item) => (
+            <Link key={item.href} href={item.href}>
               {item.label}
-            </a>
+            </Link>
           ))}
         </nav>
 
         <div className={styles.actions}>
-          <a href="#lead" className={`btn ${styles.cta}`}>
+          <Link href={leadHref} className={`btn ${styles.cta}`}>
             Обсудить проект
-          </a>
+          </Link>
           <button
             type="button"
             className={styles.menuBtn}
@@ -79,14 +75,14 @@ export function SiteHeader() {
         aria-hidden={!open}
       >
         <nav className={styles.drawerNav} aria-label="Мобильные разделы">
-          {NAV.map((item) => (
-            <a key={item.href} href={item.href} onClick={close}>
+          {HEADER_NAV.map((item) => (
+            <Link key={item.href} href={item.href} onClick={close}>
               {item.label}
-            </a>
+            </Link>
           ))}
-          <a href="#lead" className={`btn ${styles.drawerCta}`} onClick={close}>
+          <Link href={leadHref} className={`btn ${styles.drawerCta}`} onClick={close}>
             Обсудить проект
-          </a>
+          </Link>
         </nav>
       </div>
     </header>

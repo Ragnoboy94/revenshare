@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { IP } from "@/lib/ip";
+import { FOOTER_COMPANY, FOOTER_MODEL, FOOTER_NICHES } from "@/lib/site-nav";
 import styles from "./SiteFooter.module.css";
 
 export function SiteFooter() {
@@ -9,20 +10,37 @@ export function SiteFooter() {
         <div className={styles.brandCol}>
           <p className={styles.brand}>{IP.brand}</p>
           <p className={styles.tag}>Сайты без предоплаты — платите с заявок с сайта</p>
+          <a className={styles.mail} href={`mailto:${IP.email}`}>
+            {IP.email}
+          </a>
         </div>
 
-        <nav className={styles.nav} aria-label="Навигация в подвале">
-          <a href="#how">Как работает</a>
-          <a href="#terms">Условия</a>
-          <a href="#fit">Кому подходит</a>
-          <a href="#case">Кейсы</a>
-          <a href="#faq">FAQ</a>
+        <nav className={styles.col} aria-label="Модель">
+          <p className={styles.colTitle}>Модель</p>
+          {FOOTER_MODEL.map((item) => (
+            <Link key={item.href} href={item.href}>
+              {item.label}
+            </Link>
+          ))}
         </nav>
 
-        <div className={styles.contacts}>
-          <a href={`mailto:${IP.email}`}>{IP.email}</a>
-          <a href="#lead">Оставить заявку</a>
-        </div>
+        <nav className={styles.col} aria-label="Направления">
+          <p className={styles.colTitle}>Направления</p>
+          {FOOTER_NICHES.map((item) => (
+            <Link key={item.href} href={item.href}>
+              {item.label}
+            </Link>
+          ))}
+        </nav>
+
+        <nav className={styles.col} aria-label="Компания">
+          <p className={styles.colTitle}>Компания</p>
+          {FOOTER_COMPANY.map((item) => (
+            <Link key={item.href} href={item.href}>
+              {item.label}
+            </Link>
+          ))}
+        </nav>
       </div>
 
       <div className={styles.legal}>
@@ -33,6 +51,8 @@ export function SiteFooter() {
           </p>
           <p className={styles.legalLinks}>
             <Link href="/privacy">Политика ПДн</Link>
+            <span aria-hidden="true"> · </span>
+            <Link href="/blog">Блог</Link>
           </p>
           <p className={styles.disclaimer}>
             Информация на сайте не является публичной офертой (ст. 437 ГК РФ).

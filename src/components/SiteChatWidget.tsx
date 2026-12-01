@@ -69,7 +69,7 @@ export function SiteChatWidget() {
       window.history.replaceState(null, "", "#lead");
       return;
     }
-    window.location.hash = "lead";
+    window.location.assign("/#lead");
   }
 
   async function onSubmit(e: FormEvent) {

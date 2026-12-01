@@ -4,31 +4,41 @@ const STEPS = [
   {
     n: "01",
     title: "Созвон",
-    text: "Разбираем нишу, спрос и подходит ли модель под ваш бизнес.",
+    text: "Разбираем сферу, спрос и подходит ли модель под ваш бизнес.",
+    you: "Кратко о бизнесе, среднем чеке и откуда сейчас приходят заявки.",
+    we: "Честно скажем, тянется ли экономика 10% и есть ли смысл идти в демо.",
     icon: "phone",
   },
   {
     n: "02",
     title: "Демостенд",
     text: "Собираем сайт и правим дизайн с функционалом до договора.",
+    you: "Контент, услуги, примеры заявок — то, без чего сайт не продаёт.",
+    we: "Собираем демостенд и правим, пока версия не станет рабочей.",
     icon: "code",
   },
   {
     n: "03",
     title: "Договор",
     text: "Фиксируем 10%, атрибуцию, хостинг и условия выкупа.",
+    you: "Согласовать правила учёта заявок и порядок сверки.",
+    we: "Фиксируем ставку, атрибуцию, хостинг и выход через выкуп.",
     icon: "doc",
   },
   {
     n: "04",
     title: "Публикация",
     text: "Подготавливаем хостинг и публикуем сайт. Стоимость трёх месяцев оплачиваете вы, домен — ваш.",
+    you: "Оплатить первые три месяца хостинга; домен — на вас (или себестоимость).",
+    we: "Готовим хостинг, публикуем сайт и подключаем учёт источников.",
     icon: "host",
   },
   {
     n: "05",
     title: "Развитие и сверка",
     text: "Вносим правки по запросу; раз в месяц — % с заявок с сайта.",
+    you: "Обрабатывать заявки и участвовать в ежемесячной сверке.",
+    we: "Развиваем сайт по запросу и считаем 10% по правилам договора.",
     icon: "check",
   },
 ] as const;
@@ -96,15 +106,31 @@ function StepIcon({ name }: { name: (typeof STEPS)[number]["icon"] }) {
   );
 }
 
-export function HowItWorks() {
+export function HowItWorks({
+  showHeader = true,
+  showExtras = false,
+  id = "how",
+}: {
+  showHeader?: boolean;
+  showExtras?: boolean;
+  id?: string;
+}) {
   return (
-    <section className={styles.section} id="how" aria-labelledby="how-title">
+    <section
+      className={`${styles.section}${showHeader ? "" : ` ${styles.compact}`}`}
+      id={id || undefined}
+      aria-labelledby={showHeader ? "how-title" : undefined}
+    >
       <div className={styles.inner}>
-        <p className={styles.eyebrow}>Процесс</p>
-        <h2 id="how-title">Как это работает</h2>
-        <p className={styles.sub}>
-          От созвона и демостенда до публикации, развития и ежемесячной сверки.
-        </p>
+        {showHeader ? (
+          <>
+            <p className={styles.eyebrow}>Процесс</p>
+            <h2 id="how-title">Как это работает</h2>
+            <p className={styles.sub}>
+              От созвона и демостенда до публикации, развития и ежемесячной сверки.
+            </p>
+          </>
+        ) : null}
         <ol className={styles.list}>
           {STEPS.map((step, index) => (
             <li key={step.n} className={styles.item}>
@@ -119,6 +145,18 @@ export function HowItWorks() {
               </div>
               <h3>{step.title}</h3>
               <p>{step.text}</p>
+              {showExtras ? (
+                <dl className={styles.extras}>
+                  <div>
+                    <dt>Вы</dt>
+                    <dd>{step.you}</dd>
+                  </div>
+                  <div>
+                    <dt>Мы</dt>
+                    <dd>{step.we}</dd>
+                  </div>
+                </dl>
+              ) : null}
             </li>
           ))}
         </ol>

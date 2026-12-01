@@ -1,14 +1,9 @@
-import {
-  buildFaqJsonLd,
-  buildOrganizationJsonLd,
-  buildWebsiteJsonLd,
-} from "@/lib/jsonld";
+import { buildOrganizationJsonLd, buildWebsiteJsonLd } from "@/lib/jsonld";
 
-/** Schema.org: Organization + WebSite + FAQPage — как у Нависерта. */
+/** Schema.org: Organization + WebSite. FAQPage — только на /faq. */
 export function JsonLd() {
   const organization = buildOrganizationJsonLd();
   const website = buildWebsiteJsonLd();
-  const faqPage = buildFaqJsonLd();
 
   return (
     <>
@@ -19,10 +14,6 @@ export function JsonLd() {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(website) }}
-      />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqPage) }}
       />
     </>
   );

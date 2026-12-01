@@ -1,0 +1,69 @@
+.section {
+  padding: clamp(1.75rem, 3.5vw, 2.75rem) var(--space);
+}
+
+.inner {
+  max-width: var(--max);
+  margin: 0 auto;
+}
+
+.eyebrow {
+  font-size: var(--fs-caption);
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent-deep);
+  margin-bottom: 0.55rem;
+}
+
+.sub {
+  margin-top: 0.65rem;
+  color: var(--ink-muted);
+  max-width: 40rem;
+}
+
+.wrap {
+  margin-top: 1.35rem;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: calc(var(--radius) + 2px);
+  background: var(--bg-card);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 36rem;
+}
+
+.table th,
+.table td {
+  padding: 0.85rem 1rem;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
+.table th {
+  font-family: var(--font-display);
+  font-weight: 650;
+  font-size: 0.92rem;
+  background: var(--bg-elevated);
+}
+
+.table tr:last-child td {
+  border-bottom: 0;
+}
+
+.accentCol {
+  color: var(--accent-deep);
+  font-weight: 600;
+}
+
+.criterion {
+  color: var(--ink-muted);
+  font-weight: 550;
+  width: 28%;
+}

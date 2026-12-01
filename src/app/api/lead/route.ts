@@ -63,7 +63,7 @@ export async function POST(request: Request) {
     `ID: ${leadId}`,
     `Имя: ${name}`,
     `Контакт: ${contact}`,
-    `Ниша: ${niche}`,
+    `Чем занимаетесь: ${niche}`,
     comment ? `Комментарий: ${comment}` : null,
   ]
     .filter(Boolean)

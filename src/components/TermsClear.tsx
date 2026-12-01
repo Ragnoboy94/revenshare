@@ -10,7 +10,7 @@ const TERMS = [
     text: "Сайт на демостенде: правки дизайна и функций, пока не устроит.",
   },
   {
-    title: "Хостинг 3 месяца",
+    title: "Хостинг: 3 мес. за ваш счёт",
     text: "Подготавливаем хостинг и публикуем сайт. Стоимость трёх месяцев оплачиваете вы.",
   },
   {
@@ -27,15 +27,29 @@ const TERMS = [
   },
 ] as const;
 
-export function TermsClear() {
+export function TermsClear({
+  showHeader = true,
+  id = "terms",
+}: {
+  showHeader?: boolean;
+  id?: string;
+}) {
   return (
-    <section className={styles.section} id="terms" aria-labelledby="terms-title">
+    <section
+      className={`${styles.section}${showHeader ? "" : ` ${styles.compact}`}`}
+      id={id || undefined}
+      aria-labelledby={showHeader ? "terms-title" : undefined}
+    >
       <div className={styles.inner}>
-        <p className={styles.eyebrow}>Условия</p>
-        <h2 id="terms-title">Прозрачные условия</h2>
-        <p className={styles.sub}>
-          Цифры и правила видны до заявки: без предоплаты, с понятным процентом и выходом.
-        </p>
+        {showHeader ? (
+          <>
+            <p className={styles.eyebrow}>Условия</p>
+            <h2 id="terms-title">Прозрачные условия</h2>
+            <p className={styles.sub}>
+              Цифры и правила видны до заявки: без предоплаты, с понятным процентом и выходом.
+            </p>
+          </>
+        ) : null}
         <ul className={styles.grid}>
           {TERMS.map((item) => (
             <li key={item.title} className={styles.card}>

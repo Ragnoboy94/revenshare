@@ -1,12 +1,15 @@
+import { BLOG_POSTS } from "@/content/blog";
+import { NICHES } from "@/content/niches";
 import { FAQ_ITEMS } from "@/lib/faq";
 import { IP } from "@/lib/ip";
 import { SEO, siteBaseUrl } from "@/lib/seo";
+import { allPublicPaths } from "@/lib/seo-pages";
 
 function link(label: string, url: string, note?: string): string {
   return note ? `- [${label}](${url}): ${note}` : `- [${label}](${url})`;
 }
 
-/** Курсорный индекс для LLM (спека llmstxt.org) — как у Нависерта. */
+/** Курсорный индекс для LLM (спека llmstxt.org). */
 export function buildLlmsTxt(): string {
   const base = siteBaseUrl();
 
@@ -21,13 +24,31 @@ export function buildLlmsTxt(): string {
     "",
     "## Главное",
     "",
-    link("Главная", `${base}/`, "Оффер и как работает модель"),
-    link("Как это работает", `${base}/#how`, "Демостенд, договор, хостинг, сверка"),
-    link("Условия", `${base}/#terms`, "10%, выкуп от 29 000 ₽, хостинг готовим мы"),
-    link("Кому подходит", `${base}/#fit`, "Фильтр подходит / не подходит"),
-    link("Кейс", `${base}/#case`, `Пример: ${IP.caseName}`),
-    link("FAQ", `${base}/#faq`, "Предоплата, демо, код, выкуп"),
+    link("Главная", `${base}/`, "Оффер и конверсия"),
+    link(
+      "Разработка сайта без предоплаты",
+      `${base}/razrabotka-sajta-bez-predoplaty`,
+      "Pillar-страница модели",
+    ),
+    link("Как это работает", `${base}/kak-rabotaet`, "Демостенд, договор, хостинг, сверка"),
+    link("Демостенд", `${base}/demostend`, "Правки до договора"),
+    link("Условия", `${base}/usloviya`, "10%, выкуп от 29 000 ₽, хостинг оплачивает клиент"),
+    link("Сравнение", `${base}/sravnenie`, "Студия vs RevenShare"),
+    link("Кому подходит", `${base}/komu-podhodit`, "Фильтр подходит / не подходит"),
+    link("Кейсы", `${base}/kejsy`, "Индекс примеров"),
+    link("Кейс Нависерт (Navicert)", `${base}/kejsy/navicert`, `Пример: ${IP.caseName}`),
+    link("Кейс FlowExpert", `${base}/kejsy/flowexpert`, "Сайт B2B-системы заказов для медицины"),
+    link("FAQ", `${base}/faq`, "Предоплата, демо, код, выкуп"),
+    link("Блог", `${base}/blog`, "Статьи о модели"),
     link("Заявка", `${base}/#lead`, "Форма обсуждения проекта"),
+    "",
+    "## Направления",
+    "",
+    ...NICHES.map((n) => link(n.eyebrow, `${base}/dlya/${n.slug}`, n.title)),
+    "",
+    "## Блог",
+    "",
+    ...BLOG_POSTS.map((p) => link(p.title, `${base}/blog/${p.slug}`, p.description)),
     "",
     "## Optional",
     "",
@@ -84,15 +105,19 @@ export function buildLlmsFullTxt(): string {
     "",
     "## Как это работает",
     "",
-    "1. Созвон: ниша, спрос, подходит ли модель",
+    "1. Созвон: сфера бизнеса, спрос, подходит ли модель",
     "2. Демостенд: сборка сайта, правки дизайна и функций до договора",
     "3. Договор: 10%, атрибуция, хостинг, выкуп",
     "4. Публикация: хостинг подготавливаем мы, стоимость трёх месяцев оплачивает клиент; домен у клиента",
     "5. Развитие и сверка: правки по запросу; раз в месяц % с заявок с сайта",
     "",
+    "## Все публичные URL",
+    "",
+    ...allPublicPaths().map((p) => `- ${base}${p.path === "/" ? "/" : p.path}`),
+    "",
     "## Кейс",
     "",
-    `Центр сертификации «Нависерт» — ${IP.caseUrl}`,
+    `Центр сертификации «Нависерт» (Navicert) — ${IP.caseUrl}`,
     "Сайт с понятной подачей услуг и заявками.",
     "",
     "## FAQ",
@@ -109,7 +134,7 @@ export function buildLlmsFullTxt(): string {
     `Заявка на сайте: ${base}/#lead`,
     `Email: ${IP.email}`,
     `Политика ПДн: ${base}/privacy`,
-    ""
+    "",
   );
 
   return `${parts.join("\n")}\n`;

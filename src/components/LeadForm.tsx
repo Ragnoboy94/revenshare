@@ -84,7 +84,7 @@ export function LeadForm() {
           <p className={styles.eyebrow}>Следующий шаг</p>
           <h2 id="lead-title">Обсудить проект</h2>
           <p className={styles.sub}>
-            Коротко опишите нишу и телефон. На созвоне разберём модель {IP.brand} —
+            Коротко опишите, чем занимаетесь, и телефон. На созвоне разберём модель {IP.brand} —
             демостенд, 10% с заявок с сайта или выкуп от 29 000 ₽.
           </p>
           <ul className={styles.perks}>
@@ -175,7 +175,7 @@ export function LeadForm() {
 
           <label className={styles.field}>
             <input name="niche" type="text" required maxLength={160} placeholder=" " />
-            <span className={styles.float}>Ниша / чем занимаетесь</span>
+            <span className={styles.float}>Чем занимаетесь</span>
           </label>
 
           <label className={`${styles.field} ${styles.fieldArea}`}>

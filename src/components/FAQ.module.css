@@ -2,6 +2,10 @@
   padding: clamp(2.5rem, 5vw, 4rem) var(--space);
 }
 
+.compact {
+  padding-top: clamp(1.5rem, 3vw, 2.25rem);
+}
+
 .inner {
   max-width: var(--max);
   margin: 0 auto;

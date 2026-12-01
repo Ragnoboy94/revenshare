@@ -1,3 +1,4 @@
+import Link from "next/link";
 import styles from "./Hero.module.css";
 
 function IconShield() {
@@ -141,12 +142,12 @@ export function Hero() {
             включая повторные. Нет заявок — выкуп от 29 000 ₽.
           </p>
           <div className={styles.actions}>
-            <a href="#lead" className="btn btnLg">
+            <Link href="#lead" className="btn btnLg">
               Обсудить проект
-            </a>
-            <a href="#how" className={`btn btnLg btnOutline ${styles.secondary}`}>
+            </Link>
+            <Link href="/kak-rabotaet" className={`btn btnLg btnOutline ${styles.secondary}`}>
               Как устроена схема
-            </a>
+            </Link>
           </div>
           <ul className={styles.trust}>
             {TRUST.map(({ label, Icon }) => (

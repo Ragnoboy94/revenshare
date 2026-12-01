@@ -55,3 +55,43 @@ export function buildFaqJsonLd() {
     })),
   };
 }
+
+export function buildServiceJsonLd(input: {
+  name: string;
+  description: string;
+  url: string;
+}) {
+  const base = siteBaseUrl();
+  return {
+    "@context": "https://schema.org",
+    "@type": "Service",
+    name: input.name,
+    description: input.description,
+    url: input.url,
+    provider: { "@id": `${base}/#organization` },
+    areaServed: { "@type": "Country", name: "Россия" },
+  };
+}
+
+export function buildArticleJsonLd(input: {
+  headline: string;
+  description: string;
+  url: string;
+  datePublished?: string;
+  dateModified?: string;
+}) {
+  const base = siteBaseUrl();
+  return {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    headline: input.headline,
+    description: input.description,
+    url: input.url,
+    inLanguage: "ru-RU",
+    datePublished: input.datePublished ?? "2026-12-01",
+    dateModified: input.dateModified ?? input.datePublished ?? "2026-12-01",
+    author: { "@id": `${base}/#organization` },
+    publisher: { "@id": `${base}/#organization` },
+    mainEntityOfPage: input.url,
+  };
+}

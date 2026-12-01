@@ -25,9 +25,6 @@ export const metadata: Metadata = {
   },
   description: SEO.description,
   keywords: [...SEO.keywords],
-  alternates: {
-    canonical: "/",
-  },
   robots: {
     index: true,
     follow: true,
@@ -35,7 +32,6 @@ export const metadata: Metadata = {
   openGraph: {
     title: SEO.title,
     description: SEO.ogDescription,
-    url: "/",
     locale: "ru_RU",
     type: "website",
     siteName: IP.brand,

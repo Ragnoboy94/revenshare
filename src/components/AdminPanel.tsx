@@ -75,7 +75,7 @@ const DEMO_STATUS_LABEL: Record<DemoRow["status"], string> = {
 };
 
 const SEARCH_PLACEHOLDER: Record<SectionId, string> = {
-  leads: "Имя, телефон, ниша…",
+  leads: "Имя, телефон, чем занимаетесь…",
   chats: "Текст или IP…",
   demos: "Slug или название…",
   boards: "Проект или клиент…",
@@ -633,7 +633,7 @@ export function AdminPanel({
                     <th className={styles.colWhen}>Когда</th>
                     <th>Имя</th>
                     <th className={styles.colContact}>Контакт</th>
-                    <th className={styles.colNiche}>Ниша</th>
+                    <th className={styles.colNiche}>Чем занимается</th>
                     <th className={styles.colStatus}>Статус</th>
                   </tr>
                 </thead>
