@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { CaseCarousel } from "@/components/CaseCarousel";
 import { BLOG_POSTS } from "@/content/blog";
-import { FAQ_TEASER_ITEMS } from "@/lib/faq";
+import { FAQ_TEASER_ITEMS, faqItemHref } from "@/lib/faq";
 import { NICHE_TEASERS } from "@/lib/site-nav";
 import styles from "./HomeTeasers.module.css";
 
@@ -62,7 +62,9 @@ export function HomeFaqTeaser() {
           <div>
             <p className={styles.eyebrow}>Ответы</p>
             <h2 id="home-faq-title">Коротко по делу</h2>
-            <p className={styles.sub}>Полные ответы — на отдельной странице FAQ, без дубля текста.</p>
+            <p className={styles.sub}>
+              К статье, если есть разбор, иначе — к конкретному вопросу в FAQ.
+            </p>
           </div>
           <Link href="/faq" className={styles.all}>
             Все вопросы →
@@ -70,8 +72,8 @@ export function HomeFaqTeaser() {
         </div>
         <ul className={styles.faqList}>
           {FAQ_TEASER_ITEMS.map((item) => (
-            <li key={item.q}>
-              <Link href="/faq" className={styles.faqItem}>
+            <li key={item.id}>
+              <Link href={faqItemHref(item)} className={styles.faqItem}>
                 {item.q}
               </Link>
             </li>

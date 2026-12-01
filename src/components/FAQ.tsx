@@ -1,3 +1,7 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect } from "react";
 import { FAQ_ITEMS, FAQ_TEASER_ITEMS } from "@/lib/faq";
 import styles from "./FAQ.module.css";
 
@@ -11,6 +15,21 @@ export function FAQ({
   teaser?: boolean;
 }) {
   const items = teaser ? FAQ_TEASER_ITEMS : FAQ_ITEMS;
+
+  useEffect(() => {
+    function openFromHash() {
+      const raw = window.location.hash.replace(/^#/, "");
+      if (!raw) return;
+      const el = document.getElementById(raw);
+      if (!(el instanceof HTMLDetailsElement)) return;
+      el.open = true;
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    openFromHash();
+    window.addEventListener("hashchange", openFromHash);
+    return () => window.removeEventListener("hashchange", openFromHash);
+  }, []);
 
   return (
     <section
@@ -30,12 +49,17 @@ export function FAQ({
         ) : null}
         <div className={styles.list}>
           {items.map((item) => (
-            <details key={item.q} className={styles.item}>
+            <details key={item.id} id={item.id} className={styles.item}>
               <summary>
                 <span>{item.q}</span>
               </summary>
               <div className={styles.answer}>
                 <p>{item.a}</p>
+                {item.articleHref ? (
+                  <p className={styles.more}>
+                    <Link href={item.articleHref}>Подробнее в статье →</Link>
+                  </p>
+                ) : null}
               </div>
             </details>
           ))}
