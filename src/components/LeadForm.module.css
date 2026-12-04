@@ -1,6 +1,5 @@
 .section {
   padding: clamp(2.5rem, 5vw, 4rem) var(--space);
-  background: color-mix(in srgb, #fff 35%, var(--bg));
 }
 
 .inner {

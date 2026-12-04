@@ -7,7 +7,7 @@ import styles from "./HomeTeasers.module.css";
 
 export function HomeNicheTeaser() {
   return (
-    <section className={`${styles.section} ${styles.alt}`} aria-labelledby="niches-title">
+    <section className={styles.section} aria-labelledby="niches-title">
       <div className={styles.inner}>
         <div className={styles.head}>
           <div>
@@ -36,7 +36,7 @@ export function HomeNicheTeaser() {
 
 export function HomeCaseTeaser() {
   return (
-    <section className={styles.section} aria-labelledby="home-case-title">
+    <section className={`${styles.section} ${styles.alt}`} aria-labelledby="home-case-title">
       <div className={styles.inner}>
         <div className={styles.head}>
           <div>
@@ -56,7 +56,7 @@ export function HomeCaseTeaser() {
 
 export function HomeFaqTeaser() {
   return (
-    <section className={`${styles.section} ${styles.alt}`} aria-labelledby="home-faq-title">
+    <section className={styles.section} aria-labelledby="home-faq-title">
       <div className={styles.inner}>
         <div className={styles.head}>
           <div>
@@ -87,7 +87,7 @@ export function HomeFaqTeaser() {
 export function HomeBlogTeaser() {
   const posts = BLOG_POSTS.slice(0, 3);
   return (
-    <section className={styles.section} aria-labelledby="home-blog-title">
+    <section className={`${styles.section} ${styles.alt}`} aria-labelledby="home-blog-title">
       <div className={styles.inner}>
         <div className={styles.head}>
           <div>

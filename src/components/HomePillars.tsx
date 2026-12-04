@@ -5,7 +5,7 @@ const PILLARS = [
   {
     href: "/razrabotka-sajta-bez-predoplaty",
     title: "Без предоплаты",
-    text: "Как устроена модель: демостенд, 10% с заявок и понятный выход.",
+    text: "Как устроена модель: демостенд, 10% от оплаченных заказов и понятный выход.",
   },
   {
     href: "/kak-rabotaet",
@@ -15,7 +15,7 @@ const PILLARS = [
   {
     href: "/usloviya",
     title: "Условия",
-    text: "0 ₽ за разработку, хостинг 3 мес. оплачиваете вы, 10%, выкуп от 29 000 ₽.",
+    text: "0 ₽ за разработку, хостинг 3 мес. оплачиваете вы, 10% от оплаченных заказов, выкуп от 29 000 ₽.",
   },
   {
     href: "/komu-podhodit",
@@ -36,7 +36,7 @@ const PILLARS = [
 
 export function HomePillars() {
   return (
-    <section className={styles.section} aria-labelledby="pillars-title">
+    <section className={`${styles.section} ${styles.alt}`} aria-labelledby="pillars-title">
       <div className={styles.inner}>
         <p className={styles.eyebrow}>Разделы</p>
         <h2 id="pillars-title">Разберите модель по страницам</h2>

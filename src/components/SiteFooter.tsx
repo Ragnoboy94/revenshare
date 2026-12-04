@@ -9,7 +9,7 @@ export function SiteFooter() {
       <div className={styles.inner}>
         <div className={styles.brandCol}>
           <p className={styles.brand}>{IP.brand}</p>
-          <p className={styles.tag}>Сайты без предоплаты — платите с заявок с сайта</p>
+          <p className={styles.tag}>Сайты без предоплаты — платите процент с заказов с сайта</p>
           <a className={styles.mail} href={`mailto:${IP.email}`}>
             {IP.email}
           </a>

@@ -2,6 +2,10 @@
   padding: clamp(2.5rem, 5vw, 4rem) var(--space);
 }
 
+.alt {
+  background: color-mix(in srgb, #fff 55%, var(--bg));
+}
+
 .inner {
   max-width: var(--max);
   margin: 0 auto;
