@@ -166,8 +166,8 @@ export function Hero() {
           </ul>
         </div>
 
-        <div className={styles.visual} aria-hidden="true">
-          <div className={styles.chromeWrap}>
+        <div className={styles.visual}>
+          <div className={styles.chromeWrap} aria-hidden="true">
             <div className={styles.chrome}>
               <div className={styles.chromeBar}>
                 <span className={styles.dot} data-c="g" />
@@ -282,6 +282,7 @@ export function Hero() {
               </div>
             </div>
           </div>
+          <p className={styles.demoNote}>Демонстрационный дашборд</p>
         </div>
       </div>
     </section>

@@ -42,7 +42,7 @@ export function CaseCarousel() {
       aria-labelledby={labelId}
     >
       <p id={labelId} className={styles.visuallyHidden}>
-        Кейсы RevenShare
+        Примеры из портфолио
       </p>
 
       <div className={styles.carouselControls}>

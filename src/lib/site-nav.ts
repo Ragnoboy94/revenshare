@@ -59,6 +59,6 @@ export const NICHE_TEASERS: { href: string; title: string; text: string }[] = [
   {
     href: "/dlya/sertifikaciya",
     title: "Сертификация",
-    text: "Как Нависерт: услуги, формы и заявки с сайта.",
+    text: "Как Нависерт: каталог услуг и формы — пример продукта в нише.",
   },
 ];

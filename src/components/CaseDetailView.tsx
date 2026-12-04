@@ -18,6 +18,15 @@ export function CaseDetailView({
 }) {
   const path = `/kejsy/${item.slug}`;
   const url = absoluteUrl(path);
+  const gallery = item.gallery?.length
+    ? item.gallery
+    : [
+        {
+          src: item.screenshot,
+          alt: `Скриншот главной ${item.urlLabel}`,
+          caption: "Главная страница",
+        },
+      ];
 
   return (
     <>
@@ -44,35 +53,67 @@ export function CaseDetailView({
       />
       <section className={styles.section}>
         <div className={styles.inner}>
-          <a
-            className={styles.shotLink}
-            href={item.url}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className={styles.shot}
-              src={item.screenshot}
-              alt={`Скриншот главной ${item.urlLabel}`}
-              width={1280}
-              height={720}
-              sizes="100vw"
-              priority
-            />
-          </a>
+          <div className={styles.top}>
+            <div className={styles.grid}>
+              <article className={styles.card}>
+                <h2>Задача</h2>
+                <p>{item.task}</p>
+              </article>
+              <article className={styles.card}>
+                <h2>Решение</h2>
+                <p>{item.solution}</p>
+              </article>
+              <article className={styles.card}>
+                <h2>Результат</h2>
+                <p>{item.result}</p>
+              </article>
+            </div>
 
-          <div className={styles.grid}>
-            <article className={styles.card}>
-              <h2>Задача</h2>
-              <p>{item.task}</p>
+            <div
+              className={`${styles.gallery}${gallery.length === 1 ? ` ${styles.gallerySolo}` : ""}`}
+            >
+              {gallery.map((shot) => (
+                <figure key={shot.src} className={styles.figure}>
+                  <a
+                    className={styles.shotLink}
+                    href={item.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <Image
+                      className={styles.shot}
+                      src={shot.src}
+                      alt={shot.alt}
+                      width={1280}
+                      height={720}
+                      sizes="(max-width: 900px) 100vw, 42vw"
+                      priority={shot.src === gallery[0]?.src}
+                    />
+                  </a>
+                  {gallery.length > 1 || item.gallery?.length ? (
+                    <figcaption>{shot.caption}</figcaption>
+                  ) : null}
+                </figure>
+              ))}
+            </div>
+          </div>
+
+          <div className={styles.details}>
+            <article className={styles.detailCard}>
+              <h2>Что было до сайта</h2>
+              <p>{item.before}</p>
             </article>
-            <article className={styles.card}>
-              <h2>Решение</h2>
-              <p>{item.solution}</p>
+            <article className={styles.detailCard}>
+              <h2>Публикация</h2>
+              <p>{item.published}</p>
             </article>
-            <article className={styles.card}>
-              <h2>Результат</h2>
-              <p>{item.result}</p>
+            <article className={styles.detailCard}>
+              <h2>Что сделано на сайте</h2>
+              <ul className={styles.featureList}>
+                {item.features.map((feature) => (
+                  <li key={feature}>{feature}</li>
+                ))}
+              </ul>
             </article>
           </div>
 
