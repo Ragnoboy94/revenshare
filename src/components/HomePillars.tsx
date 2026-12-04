@@ -41,7 +41,8 @@ export function HomePillars() {
         <p className={styles.eyebrow}>Разделы</p>
         <h2 id="pillars-title">Разберите модель по страницам</h2>
         <p className={styles.sub}>
-          Главная — для решения. Детали, направления и ответы — на отдельных URL.
+          На главной — самое важное о RevenShare. Подробности, направления работы и ответы на
+          вопросы — в соответствующих разделах сайта.
         </p>
         <ul className={styles.grid}>
           {PILLARS.map((item) => (
