@@ -61,7 +61,7 @@ export default function OpenGraphImage() {
               lineHeight: 1.15,
             }}
           >
-            Сайт без предоплаты. Платите с заказов с сайта.
+            Сайт без предоплаты. Платите с оплаченных заказов.
           </div>
           <div
             style={{

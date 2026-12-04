@@ -93,7 +93,7 @@ export function HomeBlogTeaser() {
           <div>
             <p className={styles.eyebrow}>Блог</p>
             <h2 id="home-blog-title">Разбор модели</h2>
-            <p className={styles.sub}>Revenue share, заявки, выкуп и демостенд — без воды.</p>
+            <p className={styles.sub}>Revenue share, оплаченные заказы, выкуп и демостенд — без воды.</p>
           </div>
           <Link href="/blog" className={styles.all}>
             Все статьи →

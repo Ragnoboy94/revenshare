@@ -42,7 +42,7 @@ export const BLOG_POSTS: BlogPost[] = [
   },
   {
     slug: "kak-schitayutsya-zayavki-s-sajta",
-    title: "Как считаются 10% с сайта",
+    title: "Как считаются 10% от оплаченных заказов",
     description:
       "Метрика, UTM, источник в CRM и ежемесячная сверка — как считается 10% от суммы оплаченных заказов в модели RevenShare.",
     date: "2026-12-01",

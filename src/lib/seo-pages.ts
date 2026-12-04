@@ -164,7 +164,7 @@ export const PAGE_SEO = {
     path: "/dlya/b2b",
     title: "B2B-сайт без предоплаты",
     description:
-      "B2B-сайт без предоплаты — RevenShare (ревеншер): атрибуция заявок, сверка и кейс FlowExpert как пример витрины.",
+      "B2B-сайт без предоплаты — RevenShare (ревеншер): атрибуция оплаченных заказов, сверка и кейс FlowExpert как пример витрины.",
     keywords: [
       "B2B сайт без предоплаты",
       "RevenShare B2B",
@@ -204,7 +204,7 @@ export const PAGE_SEO = {
   },
   blogLeads: {
     path: "/blog/kak-schitayutsya-zayavki-s-sajta",
-    title: "Как считаются 10% с сайта",
+    title: "Как считаются 10% от оплаченных заказов",
     description:
       "Метрика, UTM, источник в CRM и ежемесячная сверка — как считается 10% от суммы оплаченных заказов в модели RevenShare.",
     ogType: "article",

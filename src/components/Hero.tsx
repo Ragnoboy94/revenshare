@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { MODEL_FEE_CHIP, MODEL_PAY_WITH } from "@/lib/model-copy";
 import styles from "./Hero.module.css";
 
 function IconShield() {
@@ -111,7 +112,7 @@ function IconSettings() {
 const TRUST = [
   { label: "Без предоплаты", Icon: IconShield },
   { label: "Демо до договора", Icon: IconCases },
-  { label: "10% от оплаченных заказов / выкуп от 29 000 ₽", Icon: IconPercent },
+  { label: MODEL_FEE_CHIP, Icon: IconPercent },
 ] as const;
 
 const NAV = [
@@ -134,7 +135,7 @@ export function Hero() {
       <div className={styles.inner}>
         <div className={styles.copy}>
           <h1 id="hero-title" className={styles.title}>
-            Разработка сайта без предоплаты. Платите с заказов
+            Разработка сайта без предоплаты. {MODEL_PAY_WITH}
           </h1>
           <p className={styles.sub}>
             Соберём демонстрационный сайт, внесём необходимые правки и согласуем условия
