@@ -9,13 +9,12 @@ import {
 } from "react";
 import type { Board } from "@/lib/boards-shared";
 import type { DemoPublic } from "@/lib/demo-public";
-import type { Lead, LeadStatus } from "@/lib/leads-store";
 import { AdminBoards } from "./AdminBoards";
 import { AdminOutreach } from "./AdminOutreach";
 import styles from "./AdminPanel.module.css";
 
 type DemoRow = DemoPublic;
-type SectionId = "leads" | "chats" | "demos" | "boards" | "outreach";
+type SectionId = "chats" | "demos" | "boards" | "outreach";
 
 type ChatSummary = {
   id: string;
@@ -45,7 +44,6 @@ type NavItem = {
 
 /** Add sections here — sidebar stays flat and short. */
 const NAV: NavItem[] = [
-  { id: "leads", label: "Заявки" },
   { id: "chats", label: "Чаты" },
   { id: "demos", label: "Демо" },
   { id: "boards", label: "Доски" },
@@ -56,15 +54,8 @@ type Props = {
   pathSlug: string;
   configured: boolean;
   initialAuthed: boolean;
-  initialLeads: Lead[];
   initialDemos: DemoRow[];
   initialBoards: Board[];
-};
-
-const STATUS_LABEL: Record<LeadStatus, string> = {
-  new: "Новая",
-  in_progress: "В работе",
-  done: "Закрыта",
 };
 
 const DEMO_STATUS_LABEL: Record<DemoRow["status"], string> = {
@@ -75,7 +66,6 @@ const DEMO_STATUS_LABEL: Record<DemoRow["status"], string> = {
 };
 
 const SEARCH_PLACEHOLDER: Record<SectionId, string> = {
-  leads: "Имя, телефон, чем занимаетесь…",
   chats: "Текст или IP…",
   demos: "Slug или название…",
   boards: "Проект или клиент…",
@@ -83,7 +73,6 @@ const SEARCH_PLACEHOLDER: Record<SectionId, string> = {
 };
 
 const SECTION_TITLE: Record<SectionId, string> = {
-  leads: "Заявки",
   chats: "Чаты",
   demos: "Демо",
   boards: "Доски",
@@ -104,10 +93,10 @@ function formatDate(iso: string): string {
 }
 
 function readSectionFromHash(): SectionId {
-  if (typeof window === "undefined") return "leads";
+  if (typeof window === "undefined") return "chats";
   const raw = window.location.hash.replace(/^#/, "");
   if (NAV.some((n) => n.id === raw)) return raw as SectionId;
-  return "leads";
+  return "chats";
 }
 
 function matchesQuery(haystack: string, q: string): boolean {
@@ -119,12 +108,10 @@ export function AdminPanel({
   pathSlug,
   configured,
   initialAuthed,
-  initialLeads,
   initialDemos,
   initialBoards,
 }: Props) {
   const [authed, setAuthed] = useState(initialAuthed);
-  const [leads, setLeads] = useState(initialLeads);
   const [chats, setChats] = useState<ChatSummary[]>([]);
   const [openChat, setOpenChat] = useState<ChatSessionDetail | null>(null);
   const [chatBusy, setChatBusy] = useState(false);
@@ -137,8 +124,7 @@ export function AdminPanel({
   const [demoError, setDemoError] = useState("");
   const [boardBusy, setBoardBusy] = useState<string | null>(null);
   const [openBoardId, setOpenBoardId] = useState<string | null>(null);
-  const [filter, setFilter] = useState<"all" | LeadStatus>("all");
-  const [section, setSection] = useState<SectionId>("leads");
+  const [section, setSection] = useState<SectionId>("chats");
   const [menuOpen, setMenuOpen] = useState(false);
   const [query, setQuery] = useState("");
   const searchRef = useRef<HTMLInputElement>(null);
@@ -187,10 +173,6 @@ export function AdminPanel({
 
   const counts = useMemo(
     () => ({
-      all: leads.length,
-      new: leads.filter((l) => l.status === "new").length,
-      in_progress: leads.filter((l) => l.status === "in_progress").length,
-      done: leads.filter((l) => l.status === "done").length,
       demosRunning: demos.filter((d) => d.status === "running").length,
       boards: boards.length,
       openWishes: boards.reduce(
@@ -198,19 +180,8 @@ export function AdminPanel({
         0,
       ),
     }),
-    [leads, demos, boards],
+    [demos, boards],
   );
-
-  const visibleLeads = useMemo(() => {
-    const q = query.trim();
-    return leads.filter((lead) => {
-      if (filter !== "all" && lead.status !== filter) return false;
-      return matchesQuery(
-        `${lead.name} ${lead.contact} ${lead.niche} ${lead.comment ?? ""}`,
-        q,
-      );
-    });
-  }, [leads, filter, query]);
 
   const visibleDemos = useMemo(() => {
     const q = query.trim();
@@ -223,7 +194,6 @@ export function AdminPanel({
   }, [demos, query]);
 
   function navBadge(id: SectionId): number {
-    if (id === "leads") return counts.new > 0 ? counts.new : counts.all;
     if (id === "chats") return chats.length;
     if (id === "boards") return counts.openWishes > 0 ? counts.openWishes : counts.boards;
     if (id === "outreach") return 0;
@@ -340,9 +310,6 @@ export function AdminPanel({
         throw new Error(json?.error || "Ошибка входа");
       }
 
-      const listRes = await fetch(`${apiBase}/leads`);
-      const listJson = await readJson<{ ok?: boolean; leads?: Lead[] }>(listRes);
-      setLeads(listJson?.leads ?? []);
       await refreshDemos();
       await refreshBoards();
       await refreshChats();
@@ -358,29 +325,11 @@ export function AdminPanel({
   async function onLogout() {
     await fetch(`${apiBase}/logout`, { method: "POST" });
     setAuthed(false);
-    setLeads([]);
     setChats([]);
     setOpenChat(null);
     setDemos([]);
     setBoards([]);
     setMenuOpen(false);
-  }
-
-  async function onStatus(id: string, status: LeadStatus) {
-    const prev = leads.find((l) => l.id === id)?.status;
-    setLeads((list) =>
-      list.map((lead) => (lead.id === id ? { ...lead, status } : lead)),
-    );
-    const res = await fetch(`${apiBase}/leads`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id, status }),
-    });
-    if (!res.ok && prev) {
-      setLeads((list) =>
-        list.map((lead) => (lead.id === id ? { ...lead, status: prev } : lead)),
-      );
-    }
   }
 
   async function openDemoBoard(demo: DemoRow) {
@@ -554,39 +503,15 @@ export function AdminPanel({
             />
           ) : null}
 
-          {section === "leads" ? (
-            <div className={styles.filters}>
-              {(
-                [
-                  ["all", "Все", counts.all],
-                  ["new", "Новые", counts.new],
-                  ["in_progress", "В работе", counts.in_progress],
-                  ["done", "Закрытые", counts.done],
-                ] as const
-              ).map(([key, label, n]) => (
-                <button
-                  key={key}
-                  type="button"
-                  className={filter === key ? styles.chipOn : styles.chip}
-                  onClick={() => setFilter(key)}
-                >
-                  {label} {n}
-                </button>
-              ))}
-            </div>
-          ) : null}
-
           <div className={styles.barRight}>
             <span className={styles.meta}>
-              {section === "leads"
-                ? `${visibleLeads.length} из ${leads.length}`
-                : section === "chats"
-                  ? `${visibleChats.length} из ${chats.length}`
-                  : section === "demos"
-                    ? `${counts.demosRunning} online · ${visibleDemos.length}`
-                    : section === "boards"
-                      ? `${counts.openWishes} пожеланий · ${boards.length}`
-                      : "Checko → email → письмо"}
+              {section === "chats"
+                ? `${visibleChats.length} из ${chats.length}`
+                : section === "demos"
+                  ? `${counts.demosRunning} online · ${visibleDemos.length}`
+                  : section === "boards"
+                    ? `${counts.openWishes} пожеланий · ${boards.length}`
+                    : "Checko → email → письмо"}
             </span>
             {section === "demos" ? (
               <button type="button" className={styles.btn} onClick={() => refreshDemos()}>
@@ -619,71 +544,6 @@ export function AdminPanel({
         </header>
 
         <div className={styles.body}>
-          {section === "leads" ? (
-            visibleLeads.length === 0 ? (
-              <p className={styles.empty}>
-                {leads.length === 0
-                  ? "Заявок пока нет"
-                  : "Ничего не найдено"}
-              </p>
-            ) : (
-              <table className={styles.table}>
-                <thead>
-                  <tr>
-                    <th className={styles.colWhen}>Когда</th>
-                    <th>Имя</th>
-                    <th className={styles.colContact}>Контакт</th>
-                    <th className={styles.colNiche}>Чем занимается</th>
-                    <th className={styles.colStatus}>Статус</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {visibleLeads.map((lead) => (
-                    <tr key={lead.id}>
-                      <td className={styles.faint}>
-                        <time dateTime={lead.createdAt}>
-                          {formatDate(lead.createdAt)}
-                        </time>
-                      </td>
-                      <td>
-                        <span className={styles.strong}>{lead.name}</span>
-                        {lead.comment ? (
-                          <span className={styles.sub} title={lead.comment}>
-                            {lead.comment}
-                          </span>
-                        ) : null}
-                      </td>
-                      <td>
-                        <a className={styles.link} href={contactHref(lead.contact)}>
-                          {lead.contact}
-                        </a>
-                      </td>
-                      <td className={styles.muted}>{lead.niche}</td>
-                      <td>
-                        <select
-                          className={styles.statusSelect}
-                          value={lead.status}
-                          aria-label={`Статус ${lead.name}`}
-                          onChange={(e) =>
-                            onStatus(lead.id, e.target.value as LeadStatus)
-                          }
-                        >
-                          {(Object.keys(STATUS_LABEL) as LeadStatus[]).map(
-                            (s) => (
-                              <option key={s} value={s}>
-                                {STATUS_LABEL[s]}
-                              </option>
-                            ),
-                          )}
-                        </select>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )
-          ) : null}
-
           {section === "chats" ? (
             openChat ? (
               <div className={styles.chatView}>
@@ -936,10 +796,4 @@ export function AdminPanel({
       </div>
     </div>
   );
-}
-
-function contactHref(contact: string): string {
-  const digits = contact.replace(/[^\d+]/g, "");
-  if (digits) return `tel:${digits}`;
-  return "#";
 }

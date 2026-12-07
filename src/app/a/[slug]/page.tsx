@@ -9,7 +9,6 @@ import {
 import { listBoards } from "@/lib/boards-store";
 import { listDemoRuntimes } from "@/lib/demo-runner";
 import { toDemoPublic } from "@/lib/demo-public";
-import { listLeads } from "@/lib/leads-store";
 
 export const metadata: Metadata = {
   title: "Кабинет",
@@ -31,7 +30,6 @@ export default async function SecretAdminPage({ params }: Props) {
 
   const configured = isAdminConfigured();
   const authed = configured ? await isAdminRequest() : false;
-  const leads = authed ? await listLeads() : [];
   const demos = authed
     ? (await listDemoRuntimes()).map(toDemoPublic)
     : [];
@@ -42,7 +40,6 @@ export default async function SecretAdminPage({ params }: Props) {
       pathSlug={slug}
       configured={configured}
       initialAuthed={authed}
-      initialLeads={leads}
       initialDemos={demos}
       initialBoards={boards}
     />

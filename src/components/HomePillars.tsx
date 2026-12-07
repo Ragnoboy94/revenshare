@@ -48,8 +48,10 @@ export function HomePillars() {
           {PILLARS.map((item) => (
             <li key={item.href}>
               <Link href={item.href} className={styles.card}>
-                <span className={styles.mark} aria-hidden="true" />
-                <p className={styles.cardTitle}>{item.title}</p>
+                <p className={styles.cardTitle}>
+                  <span className={styles.mark} aria-hidden="true" />
+                  {item.title}
+                </p>
                 <p className={styles.cardText}>{item.text}</p>
                 <span className={styles.more}>Открыть →</span>
               </Link>

@@ -38,14 +38,3 @@ export function normalizeRuPhone(value: string): string | null {
 export function isValidRuPhone(value: string): boolean {
   return normalizeRuPhone(value) !== null;
 }
-
-export function validateLeadName(value: string): boolean {
-  const name = value.trim();
-  if (name.length < 2 || name.length > 80) return false;
-  return /[\p{L}]/u.test(name);
-}
-
-export function validateLeadEmail(value: string | undefined): boolean {
-  if (!value?.trim()) return true;
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
-}
