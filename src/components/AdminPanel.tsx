@@ -526,9 +526,14 @@ export function AdminPanel({
             </button>
           ))}
         </nav>
-        <button type="button" className={styles.logout} onClick={onLogout}>
-          Выйти
-        </button>
+        <div className={styles.sidebarActions}>
+          <a className={styles.siteLink} href="/">
+            Вернуться на сайт
+          </a>
+          <button type="button" className={styles.logout} onClick={onLogout}>
+            Выйти
+          </button>
+        </div>
       </aside>
 
       <div className={styles.main}>

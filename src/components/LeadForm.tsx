@@ -11,6 +11,38 @@ import styles from "./LeadForm.module.css";
 
 type Status = "idle" | "loading" | "ok" | "error";
 
+function IconMail() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path
+        d="M4 7.5h16v9.5H4V7.5Z"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinejoin="round"
+      />
+      <path
+        d="m4.5 8 7.5 5.2L19.5 8"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+const mailSubject = `Обсуждение проекта ${IP.brand}`;
+const mailBody = `Здравствуйте!
+
+Хочу обсудить разработку сайта по модели ${IP.brand}.
+
+Компания / направление:
+Какой сайт нужен:
+Кратко о задаче:
+
+`;
+const mailto = `mailto:${IP.email}?subject=${encodeURIComponent(mailSubject)}&body=${encodeURIComponent(mailBody)}`;
+
 export function LeadForm() {
   const formStartedAt = useMemo(() => Date.now(), []);
   const [status, setStatus] = useState<Status>("idle");
@@ -96,44 +128,21 @@ export function LeadForm() {
             Коротко опишите, чем занимаетесь, и телефон или email. На созвоне разберём модель{" "}
             {IP.brand} — демостенд, 10% от суммы оплаченных заказов с сайта или выкуп от 29 000 ₽.
           </p>
-          <ul className={styles.perks}>
-            <li>
-              <span className={styles.perkIcon} aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none">
-                  <path
-                    d="M5 12.5 9.2 17 19 7"
-                    stroke="currentColor"
-                    strokeWidth="1.8"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
+          <div className={styles.emailCard}>
+            <div className={styles.emailLabel}>
+              <span className={styles.mailIcon}>
+                <IconMail />
               </span>
-              Ответ в рабочее время
-            </li>
-            <li>
-              <span className={styles.perkIcon} aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none">
-                  <path
-                    d="M12 3.5 19 6.5v5.2c0 4.4-2.9 7.6-7 9.3-4.1-1.7-7-4.9-7-9.3V6.5L12 3.5Z"
-                    stroke="currentColor"
-                    strokeWidth="1.7"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-              </span>
-              Демо до договора
-            </li>
-            <li>
-              <span className={styles.perkIcon} aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none">
-                  <circle cx="12" cy="12" r="8.25" stroke="currentColor" strokeWidth="1.7" />
-                  <path d="M12 8v4.2l2.6 1.6" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
-                </svg>
-              </span>
-              Без предоплаты за разработку
-            </li>
-          </ul>
+              Напишите на почту
+            </div>
+            <a className={styles.email} href={mailto}>
+              {IP.email}
+            </a>
+            <p className={styles.hint}>
+              Можно написать в свободной форме — достаточно коротко описать задачу.
+              Или оставьте заявку справа.
+            </p>
+          </div>
         </div>
 
         <form className={styles.form} onSubmit={onSubmit} noValidate autoComplete="on">

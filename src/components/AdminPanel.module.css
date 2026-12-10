@@ -169,6 +169,14 @@
   color: var(--accent-deep);
 }
 
+.sidebarActions {
+  display: grid;
+  gap: 0.4rem;
+  margin-top: auto;
+  padding-top: 0.75rem;
+}
+
+.siteLink,
 .logout {
   appearance: none;
   border: 1px solid var(--line);
@@ -180,8 +188,10 @@
   font-weight: 650;
   cursor: pointer;
   text-align: left;
+  text-decoration: none;
 }
 
+.siteLink:hover,
 .logout:hover {
   border-color: var(--ink);
   color: var(--ink);

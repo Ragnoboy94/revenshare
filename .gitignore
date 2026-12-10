@@ -53,6 +53,7 @@ docs/
 scripts/*
 !scripts/outreach/
 !scripts/outreach/**
+!scripts/indexnow-submit.mjs
 demo-workspace/
 
 # Checko kit (cookies/session — never commit)
