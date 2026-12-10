@@ -63,3 +63,20 @@ export async function isAdminRequest(): Promise<boolean> {
   const jar = await cookies();
   return verifySessionToken(jar.get(ADMIN_COOKIE)?.value);
 }
+
+/** Secure-cookie only over HTTPS — иначе админка по http://IP до DNS/certbot ломается (Unauthorized). */
+export function adminCookieSecure(request?: Request): boolean {
+  if (process.env.NODE_ENV !== "production") return false;
+  if (process.env.ADMIN_COOKIE_INSECURE === "1") return false;
+  if (request) {
+    const proto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim();
+    if (proto === "http") return false;
+    if (proto === "https") return true;
+    try {
+      if (new URL(request.url).protocol === "http:") return false;
+    } catch {
+      /* ignore */
+    }
+  }
+  return true;
+}

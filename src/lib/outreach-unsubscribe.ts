@@ -1,6 +1,6 @@
 import { createHmac, randomUUID } from "crypto";
-import { mkdir, readFile, writeFile } from "fs/promises";
-import path from "path";
+import { ensureAppSchema, getDb } from "@/lib/db";
+
 function outreachPublicBaseUrl(): string {
   const raw =
     process.env.OUTREACH_SITE_URL?.trim() ||
@@ -15,8 +15,6 @@ export type OutreachUnsubRecord = {
   unsubscribedAt: string;
 };
 
-const DATA_FILE = path.join(process.cwd(), "data", "outreach-unsubscribed.json");
-
 function getSecret(): string {
   return (
     process.env.OUTREACH_UNSUBSCRIBE_SECRET?.trim() ||
@@ -29,26 +27,42 @@ function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
 }
 
-export async function readUnsubRecords(): Promise<OutreachUnsubRecord[]> {
-  try {
-    const raw = await readFile(DATA_FILE, "utf8");
-    const parsed = JSON.parse(raw) as OutreachUnsubRecord[];
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
+type UnsubRow = {
+  id: string;
+  email: string;
+  company_name: string | null;
+  unsubscribed_at: string;
+};
+
+function rowToRecord(row: UnsubRow): OutreachUnsubRecord {
+  return {
+    id: row.id,
+    email: row.email,
+    companyName: row.company_name || undefined,
+    unsubscribedAt: row.unsubscribed_at,
+  };
 }
 
-async function writeUnsubRecords(records: OutreachUnsubRecord[]): Promise<void> {
-  await mkdir(path.dirname(DATA_FILE), { recursive: true });
-  await writeFile(DATA_FILE, `${JSON.stringify(records, null, 2)}\n`, "utf8");
+export async function readUnsubRecords(): Promise<OutreachUnsubRecord[]> {
+  ensureAppSchema();
+  const rows = getDb()
+    .prepare(
+      `SELECT id, email, company_name, unsubscribed_at
+       FROM outreach_unsubscribed
+       ORDER BY unsubscribed_at DESC`,
+    )
+    .all() as UnsubRow[];
+  return rows.map(rowToRecord);
 }
 
 export async function isUnsubscribed(email: string): Promise<boolean> {
   const normalized = normalizeEmail(email);
   if (!normalized) return false;
-  const records = await readUnsubRecords();
-  return records.some((item) => item.email === normalized);
+  ensureAppSchema();
+  const row = getDb()
+    .prepare(`SELECT 1 AS ok FROM outreach_unsubscribed WHERE email = ?`)
+    .get(normalized) as { ok: number } | undefined;
+  return Boolean(row);
 }
 
 export function createUnsubscribeToken(
@@ -99,10 +113,15 @@ export async function addUnsubscribe(
   email: string,
   companyName?: string,
 ): Promise<OutreachUnsubRecord> {
+  ensureAppSchema();
   const normalized = normalizeEmail(email);
-  const records = await readUnsubRecords();
-  const existing = records.find((item) => item.email === normalized);
-  if (existing) return existing;
+  const existing = getDb()
+    .prepare(
+      `SELECT id, email, company_name, unsubscribed_at
+       FROM outreach_unsubscribed WHERE email = ?`,
+    )
+    .get(normalized) as UnsubRow | undefined;
+  if (existing) return rowToRecord(existing);
 
   const record: OutreachUnsubRecord = {
     id: randomUUID(),
@@ -110,8 +129,29 @@ export async function addUnsubscribe(
     companyName: companyName?.trim() || undefined,
     unsubscribedAt: new Date().toISOString(),
   };
-  records.unshift(record);
-  await writeUnsubRecords(records.slice(0, 5000));
+  getDb()
+    .prepare(
+      `INSERT INTO outreach_unsubscribed (id, email, company_name, unsubscribed_at)
+       VALUES (?, ?, ?, ?)`,
+    )
+    .run(
+      record.id,
+      record.email,
+      record.companyName || null,
+      record.unsubscribedAt,
+    );
+
+  getDb()
+    .prepare(
+      `DELETE FROM outreach_unsubscribed WHERE id NOT IN (
+         SELECT id FROM (
+           SELECT id FROM outreach_unsubscribed
+           ORDER BY unsubscribed_at DESC LIMIT 5000
+         )
+       )`,
+    )
+    .run();
+
   return record;
 }
 

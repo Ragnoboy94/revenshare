@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Manrope, Unbounded } from "next/font/google";
 import { JsonLd } from "@/components/JsonLd";
+import { YandexMetrika } from "@/components/YandexMetrika";
 import { IP } from "@/lib/ip";
 import { SEO } from "@/lib/seo";
 import "./globals.css";
@@ -51,6 +52,7 @@ export default function RootLayout({
   return (
     <html lang="ru" className={`${unbounded.variable} ${manrope.variable}`}>
       <body>
+        <YandexMetrika />
         <JsonLd />
         <a className="skip-link" href="#main">
           К содержанию

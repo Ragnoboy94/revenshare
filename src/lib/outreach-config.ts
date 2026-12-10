@@ -1,5 +1,4 @@
-import { mkdir, readFile, writeFile } from "fs/promises";
-import path from "path";
+import { ensureAppSchema, kvGet, kvSet } from "@/lib/db";
 
 export type OutreachLetterConfig = {
   /** Тема, плейсхолдер {{company}} */
@@ -44,8 +43,6 @@ export type OutreachRuntimeConfig = {
   letter: OutreachLetterConfig;
   schedule: OutreachScheduleConfig;
 };
-
-const DATA_FILE = path.join(process.cwd(), "data", "outreach-config.json");
 
 export const DEFAULT_LETTER: OutreachLetterConfig = {
   subjectTemplate: "Предложение по созданию сайта для {{company}}",
@@ -159,8 +156,10 @@ function clampConfig(raw: Partial<OutreachRuntimeConfig>): OutreachRuntimeConfig
 }
 
 export async function readOutreachConfig(): Promise<OutreachRuntimeConfig> {
+  ensureAppSchema();
   try {
-    const raw = await readFile(DATA_FILE, "utf8");
+    const raw = kvGet("outreach_config");
+    if (!raw) return defaultsFromEnv();
     const parsed = JSON.parse(raw) as Partial<OutreachRuntimeConfig>;
     return clampConfig(parsed);
   } catch {
@@ -187,8 +186,7 @@ export async function writeOutreachConfig(
       ...(patch.schedule || {}),
     },
   });
-  await mkdir(path.dirname(DATA_FILE), { recursive: true });
-  await writeFile(DATA_FILE, `${JSON.stringify(next, null, 2)}\n`, "utf8");
+  kvSet("outreach_config", next);
   invalidateOutreachConfigCache();
   cached = next;
   cachedAt = Date.now();

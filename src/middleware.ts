@@ -103,12 +103,17 @@ export function middleware(req: NextRequest) {
       return NextResponse.redirect(url);
     }
 
-    const url = req.nextUrl.clone();
-    url.pathname =
+    const proxyPath =
       rest.length > 0
         ? `/demo-proxy/${slug}/${rest.join("/")}`
         : `/demo-proxy/${slug}`;
-    return NextResponse.rewrite(url);
+    // Behind nginx TLS: rewrite must hit Next over HTTP, иначе
+    // https://localhost:3000 → EPROTO / Internal Server Error.
+    const rewriteTarget = new URL(
+      `${proxyPath}${req.nextUrl.search}`,
+      "http://127.0.0.1:3000",
+    );
+    return NextResponse.rewrite(rewriteTarget);
   }
 
   // Apex: old /demos/... → demo subdomain

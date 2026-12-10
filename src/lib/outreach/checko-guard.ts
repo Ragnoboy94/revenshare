@@ -3,13 +3,8 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import { kvDelete, kvGet, kvSet } from "@/lib/db";
 import { checkoProfileLockPath } from "./checko-profile-path";
-
-const BLOCK_FILE = path.join(
-  /* turbopackIgnore: true */ process.cwd(),
-  "data",
-  "checko-access-block.json"
-);
 
 /** По умолчанию 25 мин — после SmartCaptcha повтор раньше почти бесполезен. */
 export function getCheckoCooldownMs(): number {
@@ -27,10 +22,11 @@ type BlockState = {
 
 function readBlock(): BlockState | null {
   try {
-    if (!fs.existsSync(BLOCK_FILE)) return null;
-    const raw = JSON.parse(fs.readFileSync(BLOCK_FILE, "utf8")) as BlockState;
-    if (!raw?.blockedUntil) return null;
-    return raw;
+    const raw = kvGet("checko_block");
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as BlockState;
+    if (!parsed?.blockedUntil) return null;
+    return parsed;
   } catch {
     return null;
   }
@@ -57,23 +53,17 @@ export function getCheckoBlockReason(): string | null {
 }
 
 export function markCheckoBlocked(reason = "капча/лимит"): void {
-  const dir = path.dirname(BLOCK_FILE);
-  if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
   const at = new Date().toISOString();
   const blockedUntil = new Date(Date.now() + getCheckoCooldownMs()).toISOString();
   const state: BlockState = { blockedUntil, reason, at };
-  fs.writeFileSync(BLOCK_FILE, JSON.stringify(state), "utf8");
+  kvSet("checko_block", state);
   if (process.env.OUTREACH_DEBUG === "1" || process.env.NODE_ENV !== "production") {
     console.warn(`[checko-guard] blocked until ${blockedUntil} (${reason})`);
   }
 }
 
 export function clearCheckoBlock(): void {
-  try {
-    if (fs.existsSync(BLOCK_FILE)) fs.unlinkSync(BLOCK_FILE);
-  } catch {
-    /* ignore */
-  }
+  kvDelete("checko_block");
 }
 
 /** Простая файловая блокировка профиля — scan и enrich не должны открывать Chrome одновременно. */

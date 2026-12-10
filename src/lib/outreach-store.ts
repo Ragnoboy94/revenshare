@@ -1,7 +1,5 @@
 import { randomUUID } from "crypto";
-import { mkdir, readFile, writeFile } from "fs/promises";
-import path from "path";
-import { contactEmailList } from "@/lib/outreach-emails";
+import { ensureAppSchema, getDb, kvGet, kvSet } from "@/lib/db";
 
 export { contactEmailList } from "@/lib/outreach-emails";
 
@@ -35,7 +33,6 @@ export type OutreachSendLog = {
   id: string;
   contactId: string;
   to: string;
-  /** Фактический адрес доставки (если override / test). */
   deliveredTo?: string;
   companyName?: string;
   subject: string;
@@ -53,9 +50,7 @@ export type OutreachContactFilter =
   | "sent"
   | "failed";
 
-type StoreFile = {
-  contacts: OutreachContact[];
-  sends: OutreachSendLog[];
+type OutreachMeta = {
   lastScanAt?: string;
   lastEnrichAt?: string;
   lastScanMeta?: {
@@ -67,68 +62,164 @@ type StoreFile = {
   };
 };
 
-const DATA_DIR = path.join(process.cwd(), "data");
-const DATA_FILE = path.join(DATA_DIR, "outreach.json");
+type ContactRow = {
+  id: string;
+  ogrn: string;
+  inn: string | null;
+  name: string;
+  short_name: string | null;
+  url: string;
+  email: string | null;
+  emails_json: string;
+  phone: string | null;
+  status: string;
+  registered_at: string | null;
+  scanned_at: string;
+  enriched_at: string | null;
+  last_sent_at: string | null;
+  last_error: string | null;
+};
 
-async function readStore(): Promise<StoreFile> {
-  try {
-    const raw = await readFile(DATA_FILE, "utf8");
-    const parsed = JSON.parse(raw) as StoreFile;
-    if (!parsed || !Array.isArray(parsed.contacts)) {
-      return { contacts: [], sends: [] };
-    }
-    return {
-      contacts: parsed.contacts,
-      sends: Array.isArray(parsed.sends) ? parsed.sends : [],
-      lastScanAt: parsed.lastScanAt,
-      lastEnrichAt: parsed.lastEnrichAt,
-      lastScanMeta: parsed.lastScanMeta,
-    };
-  } catch {
-    return { contacts: [], sends: [] };
-  }
-}
-
-async function writeStore(store: StoreFile): Promise<void> {
-  await mkdir(DATA_DIR, { recursive: true });
-  await writeFile(DATA_FILE, JSON.stringify(store, null, 2), "utf8");
-}
+type SendRow = {
+  id: string;
+  contact_id: string;
+  to_addr: string;
+  delivered_to: string | null;
+  company_name: string | null;
+  subject: string;
+  sent_at: string;
+  ok: number;
+  error: string | null;
+  test_mode: number;
+};
 
 function nowIso(): string {
   return new Date().toISOString();
 }
 
+function parseEmails(raw: string): string[] {
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    return Array.isArray(parsed)
+      ? parsed.filter((e): e is string => typeof e === "string")
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+function contactFromRow(row: ContactRow): OutreachContact {
+  const emails = parseEmails(row.emails_json);
+  return {
+    id: row.id,
+    ogrn: row.ogrn,
+    inn: row.inn || undefined,
+    name: row.name,
+    shortName: row.short_name || undefined,
+    url: row.url,
+    email: row.email || undefined,
+    emails,
+    phone: row.phone || undefined,
+    status: row.status as OutreachContactStatus,
+    registeredAt: row.registered_at || undefined,
+    scannedAt: row.scanned_at,
+    enrichedAt: row.enriched_at || undefined,
+    lastSentAt: row.last_sent_at || undefined,
+    lastError: row.last_error || undefined,
+  };
+}
+
+function sendFromRow(row: SendRow): OutreachSendLog {
+  return {
+    id: row.id,
+    contactId: row.contact_id,
+    to: row.to_addr,
+    deliveredTo: row.delivered_to || undefined,
+    companyName: row.company_name || undefined,
+    subject: row.subject,
+    sentAt: row.sent_at,
+    ok: Boolean(row.ok),
+    error: row.error || undefined,
+    testMode: Boolean(row.test_mode),
+  };
+}
+
+function readMeta(): OutreachMeta {
+  const raw = kvGet("outreach_meta");
+  if (!raw) return {};
+  try {
+    return JSON.parse(raw) as OutreachMeta;
+  } catch {
+    return {};
+  }
+}
+
+function writeMeta(meta: OutreachMeta): void {
+  kvSet("outreach_meta", meta);
+}
+
 export async function listOutreachContacts(): Promise<OutreachContact[]> {
-  const store = await readStore();
-  return store.contacts;
+  ensureAppSchema();
+  const rows = getDb()
+    .prepare(
+      `SELECT * FROM outreach_contacts ORDER BY scanned_at DESC`,
+    )
+    .all() as ContactRow[];
+  return rows.map(contactFromRow);
 }
 
-function matchContactQuery(c: OutreachContact, q: string): boolean {
-  if (!q) return true;
-  const emails = contactEmailList(c).join(" ");
-  return `${c.name} ${c.shortName ?? ""} ${c.email ?? ""} ${emails} ${c.ogrn} ${c.inn ?? ""}`
-    .toLowerCase()
-    .includes(q);
-}
+const HAS_EMAIL_SQL = `(
+  (email IS NOT NULL AND trim(email) != '')
+  OR (
+    emails_json IS NOT NULL
+    AND emails_json != ''
+    AND emails_json != '[]'
+  )
+)`;
 
-function matchContactFilter(
-  c: OutreachContact,
+const NO_EMAIL_SQL = `(
+  status = 'no_email'
+  OR NOT ${HAS_EMAIL_SQL}
+)`;
+
+function outreachFilterSql(
   filter: OutreachContactFilter,
-): boolean {
+): { clause: string; params: unknown[] } {
   switch (filter) {
     case "email":
-      return contactEmailList(c).length > 0;
+      return { clause: HAS_EMAIL_SQL, params: [] };
     case "no_email":
-      return contactEmailList(c).length === 0 || c.status === "no_email";
+      return { clause: NO_EMAIL_SQL, params: [] };
     case "pending":
-      return c.status === "pending_enrich";
+      return { clause: `status = ?`, params: ["pending_enrich"] };
     case "sent":
-      return c.status === "sent";
+      return { clause: `status = ?`, params: ["sent"] };
     case "failed":
-      return c.status === "failed";
+      return { clause: `status = ?`, params: ["failed"] };
+    case "all":
     default:
-      return true;
+      return { clause: "1=1", params: [] };
   }
+}
+
+function escapeLike(q: string): string {
+  return q.replace(/\\/g, "\\\\").replace(/%/g, "\\%").replace(/_/g, "\\_");
+}
+
+function outreachSearchSql(q: string): { clause: string; params: unknown[] } {
+  if (!q) return { clause: "1=1", params: [] };
+  const like = `%${escapeLike(q)}%`;
+  return {
+    clause: `(
+      js_lower(name) LIKE ? ESCAPE '\\'
+      OR js_lower(COALESCE(short_name, '')) LIKE ? ESCAPE '\\'
+      OR js_lower(COALESCE(email, '')) LIKE ? ESCAPE '\\'
+      OR js_lower(emails_json) LIKE ? ESCAPE '\\'
+      OR js_lower(ogrn) LIKE ? ESCAPE '\\'
+      OR js_lower(COALESCE(inn, '')) LIKE ? ESCAPE '\\'
+    )`,
+    params: [like, like, like, like, like, like],
+  };
 }
 
 export async function queryOutreachContacts(options?: {
@@ -142,23 +233,37 @@ export async function queryOutreachContacts(options?: {
   page: number;
   pageSize: number;
 }> {
-  const store = await readStore();
+  ensureAppSchema();
   const q = options?.q?.trim().toLowerCase() || "";
   const filter = options?.filter || "all";
-  const pageSize = Math.min(
-    100,
-    Math.max(1, options?.pageSize ?? 50),
-  );
+  const pageSize = Math.min(100, Math.max(1, options?.pageSize ?? 50));
   const page = Math.max(1, options?.page ?? 1);
+  const offset = (page - 1) * pageSize;
 
-  const filtered = store.contacts.filter(
-    (c) => matchContactFilter(c, filter) && matchContactQuery(c, q),
-  );
-  const total = filtered.length;
-  const start = (page - 1) * pageSize;
+  const filterPart = outreachFilterSql(filter);
+  const searchPart = outreachSearchSql(q);
+  const where = `WHERE (${filterPart.clause}) AND (${searchPart.clause})`;
+  const params = [...filterPart.params, ...searchPart.params];
+
+  const db = getDb();
+  const total = (
+    db
+      .prepare(`SELECT COUNT(*) AS n FROM outreach_contacts ${where}`)
+      .get(...params) as { n: number }
+  ).n;
+
+  const rows = db
+    .prepare(
+      `SELECT * FROM outreach_contacts
+       ${where}
+       ORDER BY scanned_at DESC
+       LIMIT ? OFFSET ?`,
+    )
+    .all(...params, pageSize, offset) as ContactRow[];
+
   return {
-    items: filtered.slice(start, start + pageSize),
-    total,
+    items: rows.map(contactFromRow),
+    total: Number(total) || 0,
     page,
     pageSize,
   };
@@ -167,7 +272,7 @@ export async function queryOutreachContacts(options?: {
 export async function getOutreachMeta(): Promise<{
   lastScanAt?: string;
   lastEnrichAt?: string;
-  lastScanMeta?: StoreFile["lastScanMeta"];
+  lastScanMeta?: OutreachMeta["lastScanMeta"];
   counts: {
     all: number;
     withEmail: number;
@@ -175,17 +280,32 @@ export async function getOutreachMeta(): Promise<{
     sent: number;
   };
 }> {
-  const store = await readStore();
-  const withEmail = store.contacts.filter((c) => c.email).length;
+  ensureAppSchema();
+  const meta = readMeta();
+  const counts = getDb()
+    .prepare(
+      `SELECT
+         COUNT(*) AS all_n,
+         SUM(CASE WHEN email IS NOT NULL AND email != '' THEN 1 ELSE 0 END) AS with_email,
+         SUM(CASE WHEN status = 'pending_enrich' THEN 1 ELSE 0 END) AS pending,
+         SUM(CASE WHEN status = 'sent' THEN 1 ELSE 0 END) AS sent
+       FROM outreach_contacts`,
+    )
+    .get() as {
+      all_n: number;
+      with_email: number | null;
+      pending: number | null;
+      sent: number | null;
+    };
   return {
-    lastScanAt: store.lastScanAt,
-    lastEnrichAt: store.lastEnrichAt,
-    lastScanMeta: store.lastScanMeta,
+    lastScanAt: meta.lastScanAt,
+    lastEnrichAt: meta.lastEnrichAt,
+    lastScanMeta: meta.lastScanMeta,
     counts: {
-      all: store.contacts.length,
-      withEmail,
-      pending: store.contacts.filter((c) => c.status === "pending_enrich").length,
-      sent: store.contacts.filter((c) => c.status === "sent").length,
+      all: Number(counts.all_n) || 0,
+      withEmail: Number(counts.with_email) || 0,
+      pending: Number(counts.pending) || 0,
+      sent: Number(counts.sent) || 0,
     },
   };
 }
@@ -201,49 +321,75 @@ export async function upsertScanResults(
   }>,
   meta: { from?: string; to?: string },
 ): Promise<{ added: number; total: number }> {
-  const store = await readStore();
-  const byOgrn = new Map(store.contacts.map((c) => [c.ogrn, c]));
-  let added = 0;
+  ensureAppSchema();
+  const db = getDb();
   const scannedAt = nowIso();
+  let added = 0;
 
-  for (const row of rows) {
-    const ogrn = row.ogrn.trim();
-    if (!ogrn) continue;
-    const existing = byOgrn.get(ogrn);
-    if (existing) {
-      existing.name = row.name || existing.name;
-      existing.shortName = row.shortName || existing.shortName;
-      existing.url = row.url || existing.url;
-      existing.inn = row.inn || existing.inn;
-      existing.registeredAt = row.registeredAt || existing.registeredAt;
-      continue;
+  const select = db.prepare(`SELECT id FROM outreach_contacts WHERE ogrn = ?`);
+  const update = db.prepare(`
+    UPDATE outreach_contacts
+    SET name = COALESCE(NULLIF(?, ''), name),
+        short_name = COALESCE(NULLIF(?, ''), short_name),
+        url = COALESCE(NULLIF(?, ''), url),
+        inn = COALESCE(NULLIF(?, ''), inn),
+        registered_at = COALESCE(NULLIF(?, ''), registered_at)
+    WHERE ogrn = ?
+  `);
+  const insert = db.prepare(`
+    INSERT INTO outreach_contacts (
+      id, ogrn, inn, name, short_name, url, email, emails_json, phone,
+      status, registered_at, scanned_at, enriched_at, last_sent_at, last_error
+    ) VALUES (?, ?, ?, ?, ?, ?, NULL, '[]', NULL, 'pending_enrich', ?, ?, NULL, NULL, NULL)
+  `);
+
+  const tx = db.transaction(() => {
+    for (const row of rows) {
+      const ogrn = row.ogrn.trim();
+      if (!ogrn) continue;
+      const existing = select.get(ogrn) as { id: string } | undefined;
+      if (existing) {
+        update.run(
+          row.name || "",
+          row.shortName || "",
+          row.url || "",
+          row.inn || "",
+          row.registeredAt || "",
+          ogrn,
+        );
+        continue;
+      }
+      insert.run(
+        randomUUID(),
+        ogrn,
+        row.inn || null,
+        row.name || ogrn,
+        row.shortName || null,
+        row.url || "",
+        row.registeredAt || null,
+        scannedAt,
+      );
+      added += 1;
     }
-    const contact: OutreachContact = {
-      id: randomUUID(),
-      ogrn,
-      inn: row.inn,
-      name: row.name || ogrn,
-      shortName: row.shortName,
-      url: row.url,
-      emails: [],
-      status: "pending_enrich",
-      registeredAt: row.registeredAt,
-      scannedAt,
-    };
-    store.contacts.unshift(contact);
-    byOgrn.set(ogrn, contact);
-    added += 1;
-  }
+  });
+  tx();
 
-  store.lastScanAt = scannedAt;
-  store.lastScanMeta = {
-    from: meta.from,
-    to: meta.to,
-    found: rows.length,
-    added,
-  };
-  await writeStore(store);
-  return { added, total: store.contacts.length };
+  const total = (
+    db.prepare(`SELECT COUNT(*) AS n FROM outreach_contacts`).get() as {
+      n: number;
+    }
+  ).n;
+  writeMeta({
+    ...readMeta(),
+    lastScanAt: scannedAt,
+    lastScanMeta: {
+      from: meta.from,
+      to: meta.to,
+      found: rows.length,
+      added,
+    },
+  });
+  return { added, total };
 }
 
 export async function applyEnrichResults(
@@ -257,54 +403,83 @@ export async function applyEnrichResults(
     shortName?: string;
   }>,
 ): Promise<{ updated: number; withEmail: number }> {
-  const store = await readStore();
+  ensureAppSchema();
+  const db = getDb();
   let updated = 0;
   let withEmail = 0;
   const enrichedAt = nowIso();
 
-  for (const result of results) {
-    const contact = store.contacts.find((c) => {
-      if (result.ogrn && c.ogrn === result.ogrn) return true;
-      if (result.url && (c.url === result.url || c.url.includes(result.url))) {
-        return true;
+  const byOgrn = db.prepare(`SELECT * FROM outreach_contacts WHERE ogrn = ?`);
+  const byUrl = db.prepare(
+    `SELECT * FROM outreach_contacts WHERE url = ? OR instr(url, ?) > 0`,
+  );
+  const update = db.prepare(`
+    UPDATE outreach_contacts
+    SET emails_json = ?, email = ?, phone = COALESCE(?, phone),
+        name = COALESCE(NULLIF(?, ''), name),
+        short_name = COALESCE(NULLIF(?, ''), short_name),
+        enriched_at = ?, status = ?, last_error = NULL
+    WHERE id = ?
+  `);
+
+  const tx = db.transaction(() => {
+    for (const result of results) {
+      let row: ContactRow | undefined;
+      if (result.ogrn) {
+        row = byOgrn.get(result.ogrn) as ContactRow | undefined;
       }
-      return false;
-    });
-    if (!contact) continue;
+      if (!row && result.url) {
+        row = byUrl.get(result.url, result.url) as ContactRow | undefined;
+      }
+      if (!row) continue;
 
-    const emails = (result.emails ?? [])
-      .map((e) => e.trim().toLowerCase())
-      .filter(Boolean);
-    const email = (result.email ?? emails[0] ?? "").trim().toLowerCase() || undefined;
+      const emails = (result.emails ?? [])
+        .map((e) => e.trim().toLowerCase())
+        .filter(Boolean);
+      const email =
+        (result.email ?? emails[0] ?? "").trim().toLowerCase() || null;
+      const list = emails.length ? emails : email ? [email] : [];
+      update.run(
+        JSON.stringify(list),
+        email,
+        result.phone || null,
+        result.name || "",
+        result.shortName || "",
+        enrichedAt,
+        email ? "has_email" : "no_email",
+        row.id,
+      );
+      updated += 1;
+      if (email) withEmail += 1;
+    }
+  });
+  tx();
 
-    contact.emails = emails.length ? emails : email ? [email] : [];
-    contact.email = email;
-    contact.phone = result.phone || contact.phone;
-    if (result.name) contact.name = result.name;
-    if (result.shortName) contact.shortName = result.shortName;
-    contact.enrichedAt = enrichedAt;
-    contact.status = email ? "has_email" : "no_email";
-    contact.lastError = undefined;
-    updated += 1;
-    if (email) withEmail += 1;
-  }
-
-  store.lastEnrichAt = enrichedAt;
-  await writeStore(store);
+  writeMeta({ ...readMeta(), lastEnrichAt: enrichedAt });
   return { updated, withEmail };
 }
 
 export async function listPendingEnrich(limit = 12): Promise<OutreachContact[]> {
-  const store = await readStore();
-  return store.contacts
-    .filter((c) => c.status === "pending_enrich" && c.url)
-    .slice(0, Math.max(1, Math.min(limit, 25)));
+  ensureAppSchema();
+  const rows = getDb()
+    .prepare(
+      `SELECT * FROM outreach_contacts
+       WHERE status = 'pending_enrich' AND url != ''
+       ORDER BY scanned_at DESC
+       LIMIT ?`,
+    )
+    .all(Math.max(1, Math.min(limit, 25))) as ContactRow[];
+  return rows.map(contactFromRow);
 }
 
 export async function getContactsByIds(ids: string[]): Promise<OutreachContact[]> {
-  const set = new Set(ids);
-  const store = await readStore();
-  return store.contacts.filter((c) => set.has(c.id));
+  ensureAppSchema();
+  if (ids.length === 0) return [];
+  const placeholders = ids.map(() => "?").join(",");
+  const rows = getDb()
+    .prepare(`SELECT * FROM outreach_contacts WHERE id IN (${placeholders})`)
+    .all(...ids) as ContactRow[];
+  return rows.map(contactFromRow);
 }
 
 export async function markContactsSent(
@@ -319,47 +494,77 @@ export async function markContactsSent(
     testMode: boolean;
   },
 ): Promise<void> {
-  const store = await readStore();
-  const set = new Set(contactIds);
+  ensureAppSchema();
+  const db = getDb();
   const sentAt = nowIso();
+  const update = db.prepare(`
+    UPDATE outreach_contacts
+    SET status = ?, last_sent_at = CASE WHEN ? = 1 THEN ? ELSE last_sent_at END,
+        last_error = ?
+    WHERE id = ?
+  `);
+  const insertSend = db.prepare(`
+    INSERT INTO outreach_sends (
+      id, contact_id, to_addr, delivered_to, company_name, subject, sent_at, ok, error, test_mode
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `);
+  const getName = db.prepare(
+    `SELECT name, short_name FROM outreach_contacts WHERE id = ?`,
+  );
 
-  for (const contact of store.contacts) {
-    if (!set.has(contact.id)) continue;
-    if (payload.ok) {
-      contact.status = "sent";
-      contact.lastSentAt = sentAt;
-      contact.lastError = undefined;
-    } else {
-      contact.status = "failed";
-      contact.lastError = payload.error || "send failed";
+  const tx = db.transaction(() => {
+    for (const id of contactIds) {
+      const names = getName.get(id) as
+        | { name: string; short_name: string | null }
+        | undefined;
+      if (!names) continue;
+      update.run(
+        payload.ok ? "sent" : "failed",
+        payload.ok ? 1 : 0,
+        sentAt,
+        payload.ok ? null : payload.error || "send failed",
+        id,
+      );
+      insertSend.run(
+        randomUUID(),
+        id,
+        payload.to,
+        payload.deliveredTo || null,
+        payload.companyName || names.short_name || names.name,
+        payload.subject,
+        sentAt,
+        payload.ok ? 1 : 0,
+        payload.error || null,
+        payload.testMode ? 1 : 0,
+      );
     }
-    store.sends.unshift({
-      id: randomUUID(),
-      contactId: contact.id,
-      to: payload.to,
-      deliveredTo: payload.deliveredTo,
-      companyName:
-        payload.companyName || contact.shortName || contact.name,
-      subject: payload.subject,
-      sentAt,
-      ok: payload.ok,
-      error: payload.error,
-      testMode: payload.testMode,
-    });
-  }
-
-  store.sends = store.sends.slice(0, 500);
-  await writeStore(store);
+    db.prepare(
+      `DELETE FROM outreach_sends WHERE id NOT IN (
+         SELECT id FROM (
+           SELECT id FROM outreach_sends ORDER BY sent_at DESC LIMIT 500
+         )
+       )`,
+    ).run();
+  });
+  tx();
 }
 
 export async function listRecentSends(limit = 50): Promise<OutreachSendLog[]> {
-  const store = await readStore();
-  return store.sends.slice(0, limit);
+  ensureAppSchema();
+  const rows = getDb()
+    .prepare(
+      `SELECT * FROM outreach_sends ORDER BY sent_at DESC LIMIT ?`,
+    )
+    .all(Math.max(1, Math.min(limit, 200))) as SendRow[];
+  return rows.map(sendFromRow);
 }
 
 export async function getContactById(
   id: string,
 ): Promise<OutreachContact | undefined> {
-  const store = await readStore();
-  return store.contacts.find((c) => c.id === id);
+  ensureAppSchema();
+  const row = getDb()
+    .prepare(`SELECT * FROM outreach_contacts WHERE id = ?`)
+    .get(id) as ContactRow | undefined;
+  return row ? contactFromRow(row) : undefined;
 }

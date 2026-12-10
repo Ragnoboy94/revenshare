@@ -1,6 +1,6 @@
 /**
  * Письма рассылки RevenShare.
- * Тема/текст берутся из data/outreach-config.json (общий шаблон для всех).
+ * Тема/текст берутся из SQLite app_kv / outreach_config (общий шаблон для всех).
  */
 import { IP } from "@/lib/ip";
 import {

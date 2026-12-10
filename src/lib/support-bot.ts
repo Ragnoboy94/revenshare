@@ -102,7 +102,7 @@ const STOP = new Set([
 ]);
 
 const FALLBACK =
-  "Не хочу придумывать ответ вне проверенных условий. Кратко: без предоплаты за разработку, демо до договора, 10% от суммы оплаченных заказов с сайта. Уточните вопрос или напишите на info@revenshare.ru — блок «Обсудить проект» на сайте открывает почту.";
+  "Не хочу придумывать ответ вне проверенных условий. Кратко: без предоплаты за разработку, демо до договора, 10% от суммы оплаченных заказов с сайта. Уточните вопрос или оставьте заявку через форму «Обсудить проект» — либо напишите на info@revenshare.ru.";
 
 const GREETING_REPLY =
   "Здравствуйте! Чем могу помочь — условия, демостенд, 10% от оплаченных заказов или подойдёт ли модель вашему бизнесу?";
@@ -320,7 +320,7 @@ function formatAnswer(chunk: KnowledgeChunk, queryRaw: string): string {
   if (body.length > 700) body = `${body.slice(0, 680).trim()}…`;
   if (/обсудить проект|info@revenshare|серге/i.test(body)) return body;
   if (chunk.fromScenarios) return body;
-  return `${body}\n\nЕсли нужно — блок «Обсудить проект» на сайте или info@revenshare.ru.`;
+  return `${body}\n\nЕсли нужно — форма «Обсудить проект» или info@revenshare.ru.`;
 }
 
 export function normalizeMessages(input: unknown): ChatTurn[] | { error: string } {

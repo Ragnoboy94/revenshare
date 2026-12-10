@@ -1,8 +1,9 @@
 import { execFile, spawn, type ChildProcess } from "child_process";
 import { existsSync } from "fs";
-import { mkdir, readFile, writeFile } from "fs/promises";
+import { readFile } from "fs/promises";
 import net from "net";
 import path from "path";
+import { kvGet, kvSet } from "@/lib/db";
 import {
   demoPublicUrl,
   demoWorkspaceRoot,
@@ -52,7 +53,6 @@ type PersistedRow = {
 
 const PORT_MIN = 4100;
 const PORT_MAX = 4199;
-const STATE_FILE = path.join(process.cwd(), "data", "demo-runtime.json");
 const live = new Map<string, LiveProc>();
 let hydrated = false;
 let pm2Cached: boolean | null = null;
@@ -215,13 +215,10 @@ async function waitForPort(port: number, ms: number): Promise<boolean> {
   return false;
 }
 
-async function ensureDataDir() {
-  await mkdir(path.dirname(STATE_FILE), { recursive: true });
-}
-
 async function loadPersisted(): Promise<PersistedRow[]> {
   try {
-    const raw = await readFile(STATE_FILE, "utf8");
+    const raw = kvGet("demo_runtime");
+    if (!raw) return [];
     const parsed = JSON.parse(raw) as { processes?: PersistedRow[] };
     return Array.isArray(parsed.processes) ? parsed.processes : [];
   } catch {
@@ -230,7 +227,6 @@ async function loadPersisted(): Promise<PersistedRow[]> {
 }
 
 async function savePersisted() {
-  await ensureDataDir();
   const processes: PersistedRow[] = [];
   for (const [slug, proc] of live) {
     if (proc.child.pid && (proc.status === "running" || proc.status === "starting")) {
@@ -242,7 +238,7 @@ async function savePersisted() {
       });
     }
   }
-  await writeFile(STATE_FILE, JSON.stringify({ processes }, null, 2), "utf8");
+  kvSet("demo_runtime", { processes });
 }
 
 async function hydrateFromDisk() {

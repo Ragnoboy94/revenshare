@@ -1979,7 +1979,7 @@ export function AdminOutreach({ apiBase }: Props) {
                   <div>
                     <h3 className={styles.cardTitle}>Настройки и шаблон</h3>
                     <p className={styles.cardHint}>
-                      Сохраняется в data/outreach-config.json — общий шаблон для
+                      Сохраняется в SQLite (outreach_config) — общий шаблон для
                       всех отправок. Плейсхолдеры: {"{{company}}"}, {"{{site}}"},{" "}
                       {"{{phone}}"}, {"{{fromName}}"}, {"{{shortName}}"},{" "}
                       {"{{brand}}"}.

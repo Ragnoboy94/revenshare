@@ -17,7 +17,7 @@ const SEND_COOLDOWN_MS = 1000;
 const SESSION_KEY = "rs_chat_session";
 
 function mentionsLeadCta(text: string): boolean {
-  return /обсудить проект|обсудим ваш проект|напишите на|написать письмо|откройте блок|оставьте заявку|оставить заявку/i.test(
+  return /обсудить проект|оставьте заявку|оставить заявку|форм[аеуы].{0,24}(заявк|проект)/i.test(
     text,
   );
 }
@@ -126,7 +126,7 @@ export function SiteChatWidget() {
             role: "error",
             content:
               data.error ||
-              "Сейчас не получилось ответить. Напишите на info@revenshare.ru или откройте блок «Обсудить проект» на сайте.",
+              "Сейчас не получилось ответить. Напишите на info@revenshare.ru или оставьте заявку на сайте.",
           },
         ]);
         return;
@@ -137,7 +137,7 @@ export function SiteChatWidget() {
         ...prev,
         {
           role: "error",
-          content: "Связь прервалась. Напишите на info@revenshare.ru или откройте блок «Обсудить проект» на сайте.",
+          content: "Связь прервалась. Напишите на info@revenshare.ru или оставьте заявку на сайте.",
         },
       ]);
     } finally {

@@ -4,7 +4,7 @@ import {
   clearAllChatSessions,
   deleteChatSessions,
   getChatSession,
-  listChatSessions,
+  listChatSummaries,
 } from "@/lib/chat-store";
 
 type Ctx = { params: Promise<{ slug: string }> };
@@ -27,19 +27,8 @@ export async function GET(request: Request, context: Ctx) {
     return NextResponse.json({ ok: true, session });
   }
 
-  const sessions = await listChatSessions();
-  const summary = sessions.map((s) => ({
-    id: s.id,
-    createdAt: s.createdAt,
-    updatedAt: s.updatedAt,
-    ip: s.ip,
-    messageCount: s.messages.length,
-    preview:
-      [...s.messages].reverse().find((m) => m.role === "user")?.content.slice(0, 120) ||
-      "—",
-  }));
-
-  return NextResponse.json({ ok: true, sessions: summary });
+  const sessions = await listChatSummaries();
+  return NextResponse.json({ ok: true, sessions });
 }
 
 export async function DELETE(request: Request, context: Ctx) {

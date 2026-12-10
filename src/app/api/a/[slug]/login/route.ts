@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import {
   ADMIN_COOKIE,
+  adminCookieSecure,
   isAdminConfigured,
   sessionToken,
   verifyAdminPath,
@@ -41,7 +42,7 @@ export async function POST(request: Request, context: Ctx) {
   response.cookies.set(ADMIN_COOKIE, sessionToken(), {
     httpOnly: true,
     sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
+    secure: adminCookieSecure(request),
     path: "/",
     maxAge: 60 * 60 * 24 * 14,
   });

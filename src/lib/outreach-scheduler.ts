@@ -1,5 +1,4 @@
-import { mkdir, readFile, writeFile } from "fs/promises";
-import path from "path";
+import { kvGet, kvSet } from "@/lib/db";
 import { getOutreachConfig } from "@/lib/outreach-config";
 import { runOutreachEnrich, runOutreachScan } from "@/lib/outreach-jobs";
 import {
@@ -34,14 +33,13 @@ type ScheduleState = {
   nextTickAt?: string;
 };
 
-const STATE_FILE = path.join(process.cwd(), "data", "outreach-schedule.json");
-
 let timer: ReturnType<typeof setInterval> | null = null;
 let tickInFlight = false;
 
 async function readState(): Promise<ScheduleState> {
   try {
-    const raw = await readFile(STATE_FILE, "utf8");
+    const raw = kvGet("outreach_schedule");
+    if (!raw) return {};
     return JSON.parse(raw) as ScheduleState;
   } catch {
     return {};
@@ -49,8 +47,7 @@ async function readState(): Promise<ScheduleState> {
 }
 
 async function writeState(state: ScheduleState): Promise<void> {
-  await mkdir(path.dirname(STATE_FILE), { recursive: true });
-  await writeFile(STATE_FILE, `${JSON.stringify(state, null, 2)}\n`, "utf8");
+  kvSet("outreach_schedule", state);
 }
 
 export async function getOutreachScheduleState(): Promise<ScheduleState> {

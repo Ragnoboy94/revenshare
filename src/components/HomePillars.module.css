@@ -54,18 +54,14 @@
 }
 
 .mark {
-  width: 0.55rem;
-  height: 0.55rem;
+  width: 0.65rem;
+  height: 0.65rem;
   border-radius: 2px;
   background: var(--accent);
-  flex-shrink: 0;
+  margin-bottom: 0.35rem;
 }
 
 .cardTitle {
-  display: flex;
-  align-items: center;
-  gap: 0.55rem;
-  margin: 0;
   font-size: 1.05rem;
   font-weight: 650;
   line-height: 1.3;

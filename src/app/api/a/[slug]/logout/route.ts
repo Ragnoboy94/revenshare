@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
-import { ADMIN_COOKIE, verifyAdminPath } from "@/lib/admin-auth";
+import { ADMIN_COOKIE, adminCookieSecure, verifyAdminPath } from "@/lib/admin-auth";
 
 type Ctx = { params: Promise<{ slug: string }> };
 
-export async function POST(_request: Request, context: Ctx) {
+export async function POST(request: Request, context: Ctx) {
   const { slug } = await context.params;
   if (!verifyAdminPath(slug)) {
     return NextResponse.json({ ok: false, error: "Not found" }, { status: 404 });
@@ -13,7 +13,7 @@ export async function POST(_request: Request, context: Ctx) {
   response.cookies.set(ADMIN_COOKIE, "", {
     httpOnly: true,
     sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
+    secure: adminCookieSecure(request),
     path: "/",
     maxAge: 0,
   });
