@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
 } from "react";
+import Link from "next/link";
 import type { Board } from "@/lib/boards-shared";
 import type { DemoPublic } from "@/lib/demo-public";
 import type { Lead, LeadStatus } from "@/lib/leads-store";
@@ -527,9 +528,9 @@ export function AdminPanel({
           ))}
         </nav>
         <div className={styles.sidebarActions}>
-          <a className={styles.siteLink} href="/">
+          <Link className={styles.siteLink} href="/">
             Вернуться на сайт
-          </a>
+          </Link>
           <button type="button" className={styles.logout} onClick={onLogout}>
             Выйти
           </button>
