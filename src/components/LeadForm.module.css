@@ -87,6 +87,10 @@
   max-width: 28rem;
 }
 
+.hintBelow {
+  display: none;
+}
+
 .form {
   display: grid;
   gap: 0.85rem;
@@ -219,5 +223,13 @@
 
   .form {
     width: 100%;
+  }
+
+  .hintSide {
+    display: none;
+  }
+
+  .hintBelow {
+    display: inline;
   }
 }

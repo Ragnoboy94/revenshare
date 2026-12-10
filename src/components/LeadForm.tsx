@@ -140,7 +140,9 @@ export function LeadForm() {
             </a>
             <p className={styles.hint}>
               Можно написать в свободной форме — достаточно коротко описать задачу.
-              Или оставьте заявку справа.
+              Или оставьте заявку{" "}
+              <span className={styles.hintSide}>справа</span>
+              <span className={styles.hintBelow}>ниже</span>.
             </p>
           </div>
         </div>
