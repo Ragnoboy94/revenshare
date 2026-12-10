@@ -1,5 +1,8 @@
 /** Shared lead validation / sanitization (client + server). Phone or email. */
 
+/** Version of the privacy-consent wording shown next to the form checkbox. */
+export const PRIVACY_CONSENT_VERSION = "2026-12-10-v4";
+
 const CONTROL = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g;
 const TAGS = /<\/?[a-z][^>]*>/gi;
 const SUSPICIOUS =
@@ -124,10 +127,22 @@ export type LeadPayload = {
   comment: string;
   company?: string;
   formStartedAt?: number;
+  /** Must be explicit true — empty/pre-ticked checkbox is invalid. */
+  privacyConsent?: boolean;
+  privacyConsentVersion?: string;
 };
 
 export type LeadValidationResult =
-  | { ok: true; data: { name: string; contact: string; niche: string; comment: string } }
+  | {
+      ok: true;
+      data: {
+        name: string;
+        contact: string;
+        niche: string;
+        comment: string;
+        privacyConsentVersion: string;
+      };
+    }
   | { ok: false; error: string; silent?: boolean };
 
 export function validateLeadPayload(input: LeadPayload): LeadValidationResult {
@@ -142,10 +157,22 @@ export function validateLeadPayload(input: LeadPayload): LeadValidationResult {
     }
   }
 
+  if (input.privacyConsent !== true) {
+    return {
+      ok: false,
+      error: "Отметьте согласие на обработку персональных данных",
+    };
+  }
+
   const name = stripDangerous(String(input.name ?? "")).slice(0, 80);
   const niche = stripDangerous(String(input.niche ?? "")).slice(0, 160);
   const comment = stripDangerous(String(input.comment ?? "")).slice(0, 1000);
   const contactRaw = String(input.contact ?? "");
+  const consentVersion =
+    typeof input.privacyConsentVersion === "string" &&
+    input.privacyConsentVersion.trim()
+      ? input.privacyConsentVersion.trim().slice(0, 40)
+      : PRIVACY_CONSENT_VERSION;
 
   if (!isValidName(name)) {
     return { ok: false, error: "Укажите корректное имя (буквы, 2–80 символов)" };
@@ -172,6 +199,7 @@ export function validateLeadPayload(input: LeadPayload): LeadValidationResult {
       contact: contact.value,
       niche,
       comment,
+      privacyConsentVersion: consentVersion,
     },
   };
 }

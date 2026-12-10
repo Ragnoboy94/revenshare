@@ -53,10 +53,13 @@ export function SiteFooter() {
           <p className={styles.legalLinks}>
             <Link href="/privacy">Политика ПДн</Link>
             <span aria-hidden="true"> · </span>
+            <Link href="/usloviya-sotrudnichestva">Условия сотрудничества</Link>
+            <span aria-hidden="true"> · </span>
             <Link href="/blog">Блог</Link>
           </p>
           <p className={styles.disclaimer}>
-            Информация на сайте не является публичной офертой (ст. 437 ГК РФ).
+            Информация на сайте не является публичной офертой (
+            <Link href="/usloviya-sotrudnichestva">ст. 437 ГК РФ</Link>).
           </p>
         </div>
       </div>

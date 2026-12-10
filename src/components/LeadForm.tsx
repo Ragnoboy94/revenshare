@@ -4,6 +4,7 @@ import { FormEvent, useMemo, useState } from "react";
 import {
   maskContactInput,
   normalizeContact,
+  PRIVACY_CONSENT_VERSION,
   validateLeadPayload,
 } from "@/lib/lead-validate";
 import { IP } from "@/lib/ip";
@@ -48,6 +49,7 @@ export function LeadForm() {
   const [status, setStatus] = useState<Status>("idle");
   const [message, setMessage] = useState("");
   const [contact, setContact] = useState("");
+  const [privacyConsent, setPrivacyConsent] = useState(false);
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -64,6 +66,8 @@ export function LeadForm() {
       comment: String(data.get("comment") ?? ""),
       company: String(data.get("company") ?? ""),
       formStartedAt,
+      privacyConsent,
+      privacyConsentVersion: PRIVACY_CONSENT_VERSION,
     };
 
     const local = validateLeadPayload(payload);
@@ -73,6 +77,7 @@ export function LeadForm() {
         setMessage("Заявка принята. Свяжемся в ближайшее время.");
         form.reset();
         setContact("");
+        setPrivacyConsent(false);
         return;
       }
       setStatus("error");
@@ -88,6 +93,8 @@ export function LeadForm() {
           ...local.data,
           company: payload.company,
           formStartedAt: payload.formStartedAt,
+          privacyConsent: true,
+          privacyConsentVersion: local.data.privacyConsentVersion,
         }),
       });
 
@@ -101,6 +108,7 @@ export function LeadForm() {
       setMessage("Заявка принята. Свяжемся в ближайшее время.");
       form.reset();
       setContact("");
+      setPrivacyConsent(false);
     } catch (err) {
       setStatus("error");
       setMessage(err instanceof Error ? err.message : "Ошибка отправки");
@@ -203,14 +211,27 @@ export function LeadForm() {
             <span className={styles.float}>Комментарий (необязательно)</span>
           </label>
 
-          <p className={styles.legal}>
-            Нажимая кнопку, вы соглашаетесь с{" "}
-            <a href="/privacy">политикой обработки персональных данных</a>.
-          </p>
+          <label className={styles.consent}>
+            <input
+              type="checkbox"
+              name="privacyConsent"
+              checked={privacyConsent}
+              onChange={(e) => setPrivacyConsent(e.target.checked)}
+              required
+            />
+            <span>
+              Даю согласие на обработку персональных данных для связи по заявке на
+              условиях{" "}
+              <a href="/privacy" target="_blank" rel="noopener noreferrer">
+                политики обработки персональных данных
+              </a>
+              .
+            </span>
+          </label>
           <button
             type="submit"
             className={`btn btnLg ${styles.submit}`}
-            disabled={status === "loading"}
+            disabled={status === "loading" || !privacyConsent}
           >
             {status === "loading" ? "Отправляем…" : "Отправить заявку"}
           </button>

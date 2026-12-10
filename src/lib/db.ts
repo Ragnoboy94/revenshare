@@ -98,7 +98,10 @@ export function ensureAppSchema(): void {
       contact TEXT NOT NULL,
       niche TEXT NOT NULL,
       comment TEXT NOT NULL DEFAULT '',
-      status TEXT NOT NULL CHECK (status IN ('new', 'in_progress', 'done'))
+      status TEXT NOT NULL CHECK (status IN ('new', 'in_progress', 'done')),
+      consent_at TEXT,
+      consent_version TEXT,
+      consent_ip TEXT
     );
     CREATE INDEX IF NOT EXISTS idx_leads_created_at ON leads (created_at DESC);
 
@@ -193,8 +196,25 @@ export function ensureAppSchema(): void {
     );
   `);
 
+  ensureColumn(db, "leads", "consent_at", "TEXT");
+  ensureColumn(db, "leads", "consent_version", "TEXT");
+  ensureColumn(db, "leads", "consent_ip", "TEXT");
+
   importLegacyJson(db);
   g.__revenshareDbReady = true;
+}
+
+function ensureColumn(
+  db: Database.Database,
+  table: string,
+  column: string,
+  typeSql: string,
+): void {
+  const cols = db.prepare(`PRAGMA table_info(${table})`).all() as Array<{
+    name: string;
+  }>;
+  if (cols.some((c) => c.name === column)) return;
+  db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${typeSql}`);
 }
 
 function importLegacyJson(db: Database.Database): void {

@@ -34,6 +34,11 @@ export async function POST(request: Request) {
     comment: typeof body.comment === "string" ? body.comment : "",
     company: typeof body.company === "string" ? body.company : "",
     formStartedAt: typeof body.formStartedAt === "number" ? body.formStartedAt : undefined,
+    privacyConsent: body.privacyConsent === true,
+    privacyConsentVersion:
+      typeof body.privacyConsentVersion === "string"
+        ? body.privacyConsentVersion
+        : undefined,
   });
 
   if (!validated.ok) {
@@ -44,11 +49,18 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false, error: validated.error }, { status: 400 });
   }
 
-  const { name, contact, niche, comment } = validated.data;
+  const { name, contact, niche, comment, privacyConsentVersion } = validated.data;
 
   let leadId: string;
   try {
-    const lead = await addLead({ name, contact, niche, comment });
+    const lead = await addLead({
+      name,
+      contact,
+      niche,
+      comment,
+      consentVersion: privacyConsentVersion,
+      consentIp: ip,
+    });
     leadId = lead.id;
   } catch (err) {
     console.error("Failed to store lead:", err);

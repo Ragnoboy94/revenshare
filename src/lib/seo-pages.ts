@@ -228,6 +228,12 @@ export const PAGE_SEO = {
     title: "Политика обработки персональных данных",
     description: "Соглашение на обработку персональных данных RevenShare.",
   },
+  cooperation: {
+    path: "/usloviya-sotrudnichestva",
+    title: "Условия сотрудничества",
+    description:
+      "Информация на сайте RevenShare носит ознакомительный характер и не является публичной офертой. Условия фиксируются в договоре.",
+  },
 } as const satisfies Record<string, PageSeo>;
 
 export function pageMetadata(page: PageSeo, ogTitle?: string): Metadata {
@@ -283,6 +289,7 @@ export function allPublicPaths(): { path: string; priority: number; changeFreque
     { path: PAGE_SEO.blogBuyout.path, priority: 0.65, changeFrequency: "monthly" },
     { path: PAGE_SEO.blogDemo.path, priority: 0.65, changeFrequency: "monthly" },
     { path: PAGE_SEO.privacy.path, priority: 0.3, changeFrequency: "yearly" },
+    { path: PAGE_SEO.cooperation.path, priority: 0.3, changeFrequency: "yearly" },
   ];
 }
 

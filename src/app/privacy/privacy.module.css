@@ -24,3 +24,7 @@
   display: grid;
   gap: 0.3rem;
 }
+
+.body a {
+  color: var(--accent-deep);
+}

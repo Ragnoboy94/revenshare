@@ -11,6 +11,9 @@ export type Lead = {
   niche: string;
   comment: string;
   status: LeadStatus;
+  consentAt?: string;
+  consentVersion?: string;
+  consentIp?: string;
 };
 
 const STATUSES = new Set<LeadStatus>(["new", "in_progress", "done"]);
@@ -23,6 +26,9 @@ type LeadRow = {
   niche: string;
   comment: string;
   status: string;
+  consent_at: string | null;
+  consent_version: string | null;
+  consent_ip: string | null;
 };
 
 function rowToLead(row: LeadRow): Lead {
@@ -37,6 +43,9 @@ function rowToLead(row: LeadRow): Lead {
     niche: row.niche,
     comment: row.comment ?? "",
     status,
+    consentAt: row.consent_at || undefined,
+    consentVersion: row.consent_version || undefined,
+    consentIp: row.consent_ip || undefined,
   };
 }
 
@@ -45,22 +54,33 @@ export async function addLead(input: {
   contact: string;
   niche: string;
   comment: string;
+  consentVersion: string;
+  consentIp?: string;
 }): Promise<Lead> {
   ensureAppSchema();
+  const createdAt = new Date().toISOString();
   const lead: Lead = {
     id: randomUUID(),
-    createdAt: new Date().toISOString(),
+    createdAt,
     name: input.name,
     contact: input.contact,
     niche: input.niche,
     comment: input.comment,
     status: "new",
+    consentAt: createdAt,
+    consentVersion: input.consentVersion,
+    consentIp: input.consentIp,
   };
 
   getDb()
     .prepare(
-      `INSERT INTO leads (id, created_at, name, contact, niche, comment, status)
-       VALUES (@id, @created_at, @name, @contact, @niche, @comment, @status)`,
+      `INSERT INTO leads (
+         id, created_at, name, contact, niche, comment, status,
+         consent_at, consent_version, consent_ip
+       ) VALUES (
+         @id, @created_at, @name, @contact, @niche, @comment, @status,
+         @consent_at, @consent_version, @consent_ip
+       )`,
     )
     .run({
       id: lead.id,
@@ -70,6 +90,9 @@ export async function addLead(input: {
       niche: lead.niche,
       comment: lead.comment,
       status: lead.status,
+      consent_at: lead.consentAt ?? null,
+      consent_version: lead.consentVersion ?? null,
+      consent_ip: lead.consentIp ?? null,
     });
 
   return lead;
@@ -79,7 +102,8 @@ export async function listLeads(): Promise<Lead[]> {
   ensureAppSchema();
   const rows = getDb()
     .prepare(
-      `SELECT id, created_at, name, contact, niche, comment, status
+      `SELECT id, created_at, name, contact, niche, comment, status,
+              consent_at, consent_version, consent_ip
        FROM leads
        ORDER BY created_at DESC`,
     )
@@ -101,7 +125,8 @@ export async function updateLeadStatus(
 
   const row = getDb()
     .prepare(
-      `SELECT id, created_at, name, contact, niche, comment, status
+      `SELECT id, created_at, name, contact, niche, comment, status,
+              consent_at, consent_version, consent_ip
        FROM leads WHERE id = ?`,
     )
     .get(id) as LeadRow | undefined;
