@@ -5,6 +5,7 @@ import {
   enrichCheckoCompanyEmails,
 } from "@/lib/outreach/checko";
 import { getOutreachConfig } from "@/lib/outreach-config";
+import { splitOkvedLabel } from "@/lib/outreach-okved";
 import {
   applyEnrichResults,
   listPendingEnrich,
@@ -87,6 +88,7 @@ export async function runOutreachEnrich(limit?: number): Promise<{
 
     const mapped = results.map((row, index) => {
       const company = row.company;
+      const okved = splitOkvedLabel(company?.okved);
       return {
         ogrn: company?.ogrn || pending[index]?.ogrn,
         url: company?.url || row.url || pending[index]?.url,
@@ -95,6 +97,9 @@ export async function runOutreachEnrich(limit?: number): Promise<{
         phone: company?.phone,
         name: company?.fullName || company?.shortName,
         shortName: company?.shortName,
+        inn: company?.inn,
+        okvedCode: okved.code || undefined,
+        okvedName: okved.name || undefined,
       };
     });
 

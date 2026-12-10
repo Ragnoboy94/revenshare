@@ -21,6 +21,8 @@ export type OutreachContact = {
   email?: string;
   emails: string[];
   phone?: string;
+  okvedCode?: string;
+  okvedName?: string;
   status: OutreachContactStatus;
   registeredAt?: string;
   scannedAt: string;
@@ -72,6 +74,8 @@ type ContactRow = {
   email: string | null;
   emails_json: string;
   phone: string | null;
+  okved_code: string | null;
+  okved_name: string | null;
   status: string;
   registered_at: string | null;
   scanned_at: string;
@@ -120,6 +124,8 @@ function contactFromRow(row: ContactRow): OutreachContact {
     email: row.email || undefined,
     emails,
     phone: row.phone || undefined,
+    okvedCode: row.okved_code || undefined,
+    okvedName: row.okved_name || undefined,
     status: row.status as OutreachContactStatus,
     registeredAt: row.registered_at || undefined,
     scannedAt: row.scanned_at,
@@ -401,6 +407,9 @@ export async function applyEnrichResults(
     phone?: string;
     name?: string;
     shortName?: string;
+    inn?: string;
+    okvedCode?: string;
+    okvedName?: string;
   }>,
 ): Promise<{ updated: number; withEmail: number }> {
   ensureAppSchema();
@@ -418,6 +427,9 @@ export async function applyEnrichResults(
     SET emails_json = ?, email = ?, phone = COALESCE(?, phone),
         name = COALESCE(NULLIF(?, ''), name),
         short_name = COALESCE(NULLIF(?, ''), short_name),
+        inn = COALESCE(NULLIF(?, ''), inn),
+        okved_code = COALESCE(NULLIF(?, ''), okved_code),
+        okved_name = COALESCE(NULLIF(?, ''), okved_name),
         enriched_at = ?, status = ?, last_error = NULL
     WHERE id = ?
   `);
@@ -445,6 +457,9 @@ export async function applyEnrichResults(
         result.phone || null,
         result.name || "",
         result.shortName || "",
+        result.inn || "",
+        result.okvedCode || "",
+        result.okvedName || "",
         enrichedAt,
         email ? "has_email" : "no_email",
         row.id,

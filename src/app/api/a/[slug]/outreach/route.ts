@@ -212,7 +212,12 @@ export async function POST(request: Request, context: Ctx) {
     const letter = buildRevenShareOutreachLetter(
       {
         companyName: "ООО «Пример»",
+        shortName: "ООО «Пример»",
         recipientEmail: "preview@example.com",
+        inn: "7707083893",
+        okvedCode: "62.01",
+        okvedName: "Разработка компьютерного программного обеспечения",
+        registeredAt: "10.12.2025",
       },
       {
         subjectTemplate:
@@ -309,7 +314,12 @@ export async function POST(request: Request, context: Ctx) {
     }
     const letter = await buildRevenShareOutreachLetterAsync({
       companyName: "ООО «Пример»",
+      shortName: "ООО «Пример»",
       recipientEmail: operator,
+      inn: "7707083893",
+      okvedCode: "62.01",
+      okvedName: "Разработка компьютерного программного обеспечения",
+      registeredAt: "10.12.2025",
     });
 
     try {

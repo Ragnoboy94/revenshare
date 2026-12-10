@@ -14,7 +14,14 @@ import { buildUnsubscribeUrl } from "@/lib/outreach-unsubscribe";
 
 export type OutreachLetterInput = {
   companyName: string;
+  /** Short company name for {{short_name}}; falls back to companyName. */
+  shortName?: string;
   recipientEmail: string;
+  inn?: string;
+  okvedCode?: string;
+  okvedName?: string;
+  registeredAt?: string;
+  eventDescription?: string;
 };
 
 export type OutreachLetter = {
@@ -70,12 +77,44 @@ function fromName(): string {
   return process.env.OUTREACH_FROM_NAME?.trim() || "Сергей Махнев";
 }
 
-function letterVars(company: string): Record<string, string> {
+/** Completes: «Согласно сведениям ЕГРЮЛ, {{event_description}}.» */
+export function buildEventDescription(registeredAt?: string): string {
+  const raw = (registeredAt ?? "").trim();
+  if (!raw) {
+    return "ваша организация внесена в Единый государственный реестр юридических лиц";
+  }
+  const iso = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  const ru = iso ? `${iso[3]}.${iso[2]}.${iso[1]}` : raw;
+  return `ваша организация зарегистрирована ${ru}`;
+}
+
+function letterVars(input: {
+  company: string;
+  shortName?: string;
+  inn?: string;
+  okvedCode?: string;
+  okvedName?: string;
+  registeredAt?: string;
+  eventDescription?: string;
+}): Record<string, string> {
+  const company = input.company;
+  const short =
+    (input.shortName ?? "").trim() || company;
+  const event =
+    (input.eventDescription ?? "").trim() ||
+    buildEventDescription(input.registeredAt);
   return {
     company,
+    company_name: company,
+    short_name: short,
+    inn: (input.inn ?? "").trim(),
+    okved_code: (input.okvedCode ?? "").trim(),
+    okved_name: (input.okvedName ?? "").trim(),
+    event_description: event,
     site: outreachSiteUrl(),
     phone: outreachPhone(),
     fromName: fromName(),
+    /** Legacy: sender short name (ИП). Prefer {{fromName}} / {{short_name}} for company. */
     shortName: IP.shortName,
     brand: IP.brand,
   };
@@ -106,7 +145,7 @@ function wrapHtml(bodyHtml: string, siteUrl: string, unsubUrl: string): string {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Предложение по созданию сайта</title>
+  <title>По вопросу создания сайта</title>
 </head>
 <body style="margin:0; padding:0; background-color:#f3f5f8;">
   <div style="display:none; font-size:1px; color:#f3f5f8; line-height:1px; max-height:0; max-width:0; opacity:0; overflow:hidden;">
@@ -182,7 +221,15 @@ function buildFromTemplates(
   const email = input.recipientEmail.trim().toLowerCase();
   const siteUrl = outreachSiteUrl();
   const unsubUrl = buildUnsubscribeUrl(email, input.companyName);
-  const vars = letterVars(company);
+  const vars = letterVars({
+    company,
+    shortName: input.shortName,
+    inn: input.inn,
+    okvedCode: input.okvedCode,
+    okvedName: input.okvedName,
+    registeredAt: input.registeredAt,
+    eventDescription: input.eventDescription,
+  });
 
   const subject = applyLetterPlaceholders(letterCfg.subjectTemplate, vars);
   let text = applyLetterPlaceholders(letterCfg.textTemplate, vars).trim();
@@ -217,6 +264,11 @@ export async function buildRevenShareOutreachLetterAsync(
 export async function previewRevenShareOutreachLetter(): Promise<OutreachLetter> {
   return buildRevenShareOutreachLetterAsync({
     companyName: "ООО «Пример»",
+    shortName: "ООО «Пример»",
     recipientEmail: "preview@example.com",
+    inn: "7707083893",
+    okvedCode: "62.01",
+    okvedName: "Разработка компьютерного программного обеспечения",
+    registeredAt: "10.12.2025",
   });
 }

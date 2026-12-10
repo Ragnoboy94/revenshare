@@ -160,6 +160,8 @@ export function ensureAppSchema(): void {
       email TEXT,
       emails_json TEXT NOT NULL DEFAULT '[]',
       phone TEXT,
+      okved_code TEXT,
+      okved_name TEXT,
       status TEXT NOT NULL,
       registered_at TEXT,
       scanned_at TEXT NOT NULL,
@@ -199,6 +201,8 @@ export function ensureAppSchema(): void {
   ensureColumn(db, "leads", "consent_at", "TEXT");
   ensureColumn(db, "leads", "consent_version", "TEXT");
   ensureColumn(db, "leads", "consent_ip", "TEXT");
+  ensureColumn(db, "outreach_contacts", "okved_code", "TEXT");
+  ensureColumn(db, "outreach_contacts", "okved_name", "TEXT");
 
   importLegacyJson(db);
   g.__revenshareDbReady = true;

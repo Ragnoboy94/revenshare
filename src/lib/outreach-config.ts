@@ -41,40 +41,37 @@ export type OutreachRuntimeConfig = {
   sendBatchLimit: number;
   operatorEmail: string;
   letter: OutreachLetterConfig;
+  /** Tracks DEFAULT_LETTER pushes into persisted config. */
+  letterRevision?: number;
   schedule: OutreachScheduleConfig;
 };
 
+/** Bump to push DEFAULT_LETTER over stored SQLite template on next read. */
+export const LETTER_REVISION = 6;
+
 export const DEFAULT_LETTER: OutreachLetterConfig = {
-  subjectTemplate: "Предложение по созданию сайта для {{company}}",
-  textTemplate: `Здравствуйте!
+  subjectTemplate: "Информация для «{{short_name}}» (ИНН {{inn}})",
+  textTemplate: `Уважаемые представители «{{short_name}}» (ИНН {{inn}})!
 
-Обратил внимание на вашу компанию и решил предложить обсудить возможность создания сайта для вашего бизнеса.
+Обращаюсь непосредственно к вашей организации в связи со сведениями, опубликованными в Едином государственном реестре юридических лиц.
 
-Я представляю RevenShare — проект, в рамках которого мы разрабатываем сайты без предоплаты за разработку. Принцип простой: сначала вы видите результат, а затем принимаете решение о сотрудничестве.
+Согласно сведениям ЕГРЮЛ, {{event_description}}.
 
-Как это работает:
+Основной заявительный вид деятельности организации: {{okved_code}} — «{{okved_name}}».
 
-1. Создаём демоверсию. Разрабатываем сайт и размещаем его на демостенде. Вы можете оценить дизайн, функциональность и предложить необходимые изменения.
-2. Заключаем договор. Когда результат вас устраивает, переходим к сотрудничеству и размещаем сайт на хостинге.
-3. Развиваем проект. Наше вознаграждение составляет 10% от суммы оплаченных заказов клиентов, пришедших с сайта.
+При запуске нового бизнеса одной из практических задач становится формирование его представления в интернете. Потенциальным клиентам и партнёрам важно понимать, чем занимается организация, какие товары или услуги предлагает, в каком регионе работает и как с ней связаться.
 
-Хостинг подготавливаем мы, стоимость первых трёх месяцев оплачиваете вы. Если за три месяца после публикации оплаченных заказов с сайта нет — возможен выкуп проекта от 29 000 ₽ либо его безвозвратное удаление.
+На собственном сайте организация может размещать сведения о своей деятельности, направлениях работы, продукции, услугах и контактную информацию.
 
-Таким образом, вам не нужно оплачивать разработку заранее или принимать решение, не видя результата. Сначала вы оцениваете готовый сайт, а уже потом выбираете, подходит ли вам такой формат сотрудничества.
-
-Предлагаю просто обсудить эту идею. Будет интересно узнать о вашей компании и понять, какой сайт мог бы быть полезен вашему бизнесу.
-
-Можете ответить прямо на это письмо. Подробнее о модели сотрудничества: {{site}}
+При изменении направлений деятельности организации может потребоваться актуализация информации, размещённой на её сайте.
 
 С уважением,
 
 {{fromName}}
-RevenShare · {{shortName}}
-
-Тел.: {{phone}}
-Сайт: {{site}}
-
-Если предложение неактуально, достаточно сообщить об этом в ответном письме.`,
+ИП Махнев Сергей Александрович
+RevenShare
+info@revenshare.ru
+{{phone}}`,
 };
 
 function defaultsFromEnv(): OutreachRuntimeConfig {
@@ -159,9 +156,21 @@ export async function readOutreachConfig(): Promise<OutreachRuntimeConfig> {
   ensureAppSchema();
   try {
     const raw = kvGet("outreach_config");
-    if (!raw) return defaultsFromEnv();
-    const parsed = JSON.parse(raw) as Partial<OutreachRuntimeConfig>;
-    return clampConfig(parsed);
+    if (!raw) {
+      const fresh = defaultsFromEnv();
+      kvSet("outreach_config", { ...fresh, letterRevision: LETTER_REVISION });
+      return fresh;
+    }
+    const parsed = JSON.parse(raw) as Partial<OutreachRuntimeConfig> & {
+      letterRevision?: number;
+    };
+    const cfg = clampConfig(parsed);
+    const rev = Number(parsed.letterRevision) || 0;
+    if (rev < LETTER_REVISION) {
+      cfg.letter = { ...DEFAULT_LETTER };
+      kvSet("outreach_config", { ...cfg, letterRevision: LETTER_REVISION });
+    }
+    return cfg;
   } catch {
     return defaultsFromEnv();
   }
@@ -186,7 +195,7 @@ export async function writeOutreachConfig(
       ...(patch.schedule || {}),
     },
   });
-  kvSet("outreach_config", next);
+  kvSet("outreach_config", { ...next, letterRevision: LETTER_REVISION });
   invalidateOutreachConfigCache();
   cached = next;
   cachedAt = Date.now();

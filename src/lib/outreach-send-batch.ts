@@ -78,8 +78,13 @@ export async function sendOutreachBatch(
     // Одно письмо сразу на все активные адреса (To: a, b, …)
     const to = recipients.join(", ");
     const letter = await buildRevenShareOutreachLetterAsync({
-      companyName: contact.shortName || contact.name || "",
+      companyName: contact.name || contact.shortName || "",
+      shortName: contact.shortName || contact.name || "",
       recipientEmail: recipients[0]!,
+      inn: contact.inn,
+      okvedCode: contact.okvedCode,
+      okvedName: contact.okvedName,
+      registeredAt: contact.registeredAt,
     });
 
     const result = await sendMail({
