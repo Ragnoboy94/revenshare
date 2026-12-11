@@ -132,3 +132,9 @@ export async function updateLeadStatus(
     .get(id) as LeadRow | undefined;
   return row ? rowToLead(row) : null;
 }
+
+export async function deleteLead(id: string): Promise<boolean> {
+  ensureAppSchema();
+  const result = getDb().prepare(`DELETE FROM leads WHERE id = ?`).run(id);
+  return result.changes > 0;
+}

@@ -542,6 +542,17 @@ export async function logCallAttempt(input: {
   return { lead, attempt: rowToAttempt(attemptRow) };
 }
 
+export async function deleteCallLead(id: string): Promise<boolean> {
+  ensureAppSchema();
+  const db = getDb();
+  const tx = db.transaction(() => {
+    db.prepare(`DELETE FROM call_attempts WHERE call_lead_id = ?`).run(id);
+    return db.prepare(`DELETE FROM call_leads WHERE id = ?`).run(id);
+  });
+  const result = tx();
+  return result.changes > 0;
+}
+
 export async function updateCallLead(input: {
   id: string;
   status?: CallLeadStatus;

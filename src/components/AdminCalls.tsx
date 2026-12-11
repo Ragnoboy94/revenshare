@@ -178,6 +178,40 @@ export function AdminCalls({ apiBase, onStats }: Props) {
     }
   }
 
+  async function deleteLead(lead: CallLead) {
+    if (
+      !window.confirm(
+        `Удалить «${lead.shortName || lead.name}» из звонков?`,
+      )
+    ) {
+      return;
+    }
+    setError("");
+    try {
+      const res = await fetch(`${apiBase}/calls`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "delete", id: lead.id }),
+      });
+      const json = (await res.json()) as {
+        ok?: boolean;
+        error?: string;
+        stats?: CallStats;
+      };
+      if (!res.ok || !json.ok) {
+        throw new Error(json.error || "Не удалось удалить");
+      }
+      if (active?.id === lead.id) setActive(null);
+      if (json.stats) {
+        setStats(json.stats);
+        onStatsRef.current?.(json.stats);
+      }
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Ошибка удаления");
+    }
+  }
+
   async function submitAttempt() {
     if (!active) return;
     setSaving(true);
@@ -361,13 +395,22 @@ export function AdminCalls({ apiBase, onStats }: Props) {
                   </td>
                   <td>{formatWhen(lead.nextCallAt)}</td>
                   <td>
-                    <button
-                      type="button"
-                      className={`${styles.btn} ${styles.btnPrimary}`}
-                      onClick={() => void openLead(lead)}
-                    >
-                      Звонок
-                    </button>
+                    <div className={styles.actions}>
+                      <button
+                        type="button"
+                        className={`${styles.btn} ${styles.btnPrimary}`}
+                        onClick={() => void openLead(lead)}
+                      >
+                        Звонок
+                      </button>
+                      <button
+                        type="button"
+                        className={`${styles.btn} ${styles.btnDanger}`}
+                        onClick={() => void deleteLead(lead)}
+                      >
+                        Удалить
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}

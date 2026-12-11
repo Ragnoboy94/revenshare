@@ -361,6 +361,17 @@
   width: 8.5rem;
 }
 
+.colLeadActions {
+  width: 13.5rem;
+}
+
+.leadActions {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
 .colSlug {
   width: 7rem;
 }

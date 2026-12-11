@@ -385,6 +385,21 @@ export function AdminPanel({
     setMenuOpen(false);
   }
 
+  async function onDeleteLead(id: string, name: string) {
+    if (!window.confirm(`Удалить заявку «${name}»?`)) return;
+    const prev = leads;
+    setLeads((list) => list.filter((l) => l.id !== id));
+    const res = await fetch(`${apiBase}/leads`, {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id }),
+    });
+    if (!res.ok) {
+      setLeads(prev);
+      setError("Не удалось удалить заявку");
+    }
+  }
+
   async function onStatus(id: string, status: LeadStatus) {
     const prev = leads.find((l) => l.id === id)?.status;
     setLeads((list) =>
@@ -660,7 +675,7 @@ export function AdminPanel({
                     <th>Имя</th>
                     <th className={styles.colContact}>Контакт</th>
                     <th className={styles.colNiche}>Чем занимается</th>
-                    <th className={styles.colStatus}>Статус</th>
+                    <th className={styles.colLeadActions}>Статус</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -685,23 +700,34 @@ export function AdminPanel({
                         </a>
                       </td>
                       <td className={styles.muted}>{lead.niche}</td>
-                      <td>
-                        <select
-                          className={styles.statusSelect}
-                          value={lead.status}
-                          aria-label={`Статус ${lead.name}`}
-                          onChange={(e) =>
-                            onStatus(lead.id, e.target.value as LeadStatus)
-                          }
-                        >
-                          {(Object.keys(STATUS_LABEL) as LeadStatus[]).map(
-                            (s) => (
-                              <option key={s} value={s}>
-                                {STATUS_LABEL[s]}
-                              </option>
-                            ),
-                          )}
-                        </select>
+                      <td className={styles.colLeadActions}>
+                        <div className={styles.leadActions}>
+                          <select
+                            className={styles.statusSelect}
+                            value={lead.status}
+                            aria-label={`Статус ${lead.name}`}
+                            onChange={(e) =>
+                              onStatus(lead.id, e.target.value as LeadStatus)
+                            }
+                          >
+                            {(Object.keys(STATUS_LABEL) as LeadStatus[]).map(
+                              (s) => (
+                                <option key={s} value={s}>
+                                  {STATUS_LABEL[s]}
+                                </option>
+                              ),
+                            )}
+                          </select>
+                          <button
+                            type="button"
+                            className={styles.btn}
+                            onClick={() =>
+                              void onDeleteLead(lead.id, lead.name)
+                            }
+                          >
+                            Удалить
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))}

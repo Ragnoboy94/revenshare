@@ -6,6 +6,7 @@ import {
   getCallLead,
   getCallStats,
   listCallAttempts,
+  deleteCallLead,
   listCallLeads,
   logCallAttempt,
   syncCallLeadsFromOutreach,
@@ -118,6 +119,19 @@ export async function POST(request: Request, context: Ctx) {
       attempts,
       stats,
     });
+  }
+
+  if (action === "delete") {
+    const id = typeof body.id === "string" ? body.id.trim() : "";
+    if (!id) {
+      return NextResponse.json({ ok: false, error: "Нужен id" }, { status: 400 });
+    }
+    const ok = await deleteCallLead(id);
+    if (!ok) {
+      return NextResponse.json({ ok: false, error: "Лид не найден" }, { status: 404 });
+    }
+    const stats = await getCallStats();
+    return NextResponse.json({ ok: true, stats });
   }
 
   if (action === "update") {

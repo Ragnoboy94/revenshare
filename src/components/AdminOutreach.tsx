@@ -559,7 +559,8 @@ export function AdminOutreach({ apiBase }: Props) {
       | "probe"
       | "retry_send"
       | "tick"
-      | "schedule_preview",
+      | "schedule_preview"
+      | "delete_contacts",
     extra?: {
       contactIds?: string[];
       contactId?: string;
@@ -607,6 +608,7 @@ export function AdminOutreach({ apiBase }: Props) {
           added?: number;
           found?: number;
           skipped?: number;
+          deleted?: number;
           startPage?: number;
           nextPage?: number;
           hasMore?: boolean;
@@ -642,6 +644,12 @@ export function AdminOutreach({ apiBase }: Props) {
         const msg = `Сканирование завершено · ${parts.join(" · ")}`;
         setProcessResult(msg);
         setInfo(msg);
+      } else if (action === "delete_contacts") {
+        const n = json?.result?.deleted ?? 0;
+        const msg = `Удалено контактов: ${n}`;
+        setProcessResult(msg);
+        setInfo(msg);
+        setSelected({});
       } else if (action === "enrich") {
         setProcessResult(
           `Данные: обработано ${json?.result?.processed ?? 0}, с почтой ${json?.result?.withEmail ?? 0}`,
@@ -1158,6 +1166,26 @@ export function AdminOutreach({ apiBase }: Props) {
                                       ⎘
                                     </button>
                                   ) : null}
+                                  <button
+                                    type="button"
+                                    className={styles.iconBtn}
+                                    title="Удалить"
+                                    disabled={busy !== null}
+                                    onClick={() => {
+                                      if (
+                                        !window.confirm(
+                                          `Удалить «${c.shortName || c.name}»?`,
+                                        )
+                                      ) {
+                                        return;
+                                      }
+                                      void runAction("delete_contacts", {
+                                        contactIds: [c.id],
+                                      });
+                                    }}
+                                  >
+                                    ×
+                                  </button>
                                 </div>
                               </td>
                             </tr>
@@ -1278,9 +1306,9 @@ export function AdminOutreach({ apiBase }: Props) {
                 </>
               )}
 
-              {selectedReadyIds.length > 0 ? (
+              {selectedIds.length > 0 ? (
                 <div className={styles.selectionBar}>
-                  <strong>Выбрано {selectedReadyIds.length}</strong>
+                  <strong>Выбрано {selectedIds.length}</strong>
                   {hiddenSelected > 0 ? (
                     <span className={styles.companyMeta}>
                       (скрыто фильтром {hiddenSelected})
@@ -1295,8 +1323,28 @@ export function AdminOutreach({ apiBase }: Props) {
                   </button>
                   <button
                     type="button"
+                    className={styles.btn}
+                    disabled={busy !== null}
+                    onClick={() => {
+                      if (
+                        !window.confirm(
+                          `Удалить выбранные контакты (${selectedIds.length})?`,
+                        )
+                      ) {
+                        return;
+                      }
+                      void runAction("delete_contacts", {
+                        contactIds: selectedIds,
+                      });
+                    }}
+                  >
+                    Удалить
+                  </button>
+                  <button
+                    type="button"
                     className={styles.btnPrimary}
                     style={{ marginLeft: "auto" }}
+                    disabled={selectedReadyIds.length === 0}
                     onClick={() => setView("prep")}
                   >
                     Подготовить отправку

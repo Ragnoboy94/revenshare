@@ -25,6 +25,7 @@ import {
 } from "@/lib/outreach-settings";
 import { sendOutreachBatch } from "@/lib/outreach-send-batch";
 import {
+  deleteOutreachContacts,
   getOutreachMeta,
   listOutreachContacts,
   listRecentSends,
@@ -184,6 +185,26 @@ export async function POST(request: Request, context: Ctx) {
         error: message,
       });
     }
+  }
+
+  if (action === "delete_contacts") {
+    const ids = Array.isArray(body.contactIds)
+      ? body.contactIds.filter((id): id is string => typeof id === "string")
+      : typeof body.contactId === "string"
+        ? [body.contactId]
+        : [];
+    if (ids.length === 0) {
+      return NextResponse.json(
+        { ok: false, error: "Нужны contactIds" },
+        { status: 400 },
+      );
+    }
+    const { deleted } = await deleteOutreachContacts(ids);
+    return NextResponse.json({
+      ...(await snapshot(pageOpts)),
+      ok: true,
+      result: { deleted },
+    });
   }
 
   if (action === "enrich") {

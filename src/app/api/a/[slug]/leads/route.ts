@@ -1,6 +1,11 @@
 import { NextResponse } from "next/server";
 import { isAdminRequest, verifyAdminPath } from "@/lib/admin-auth";
-import { listLeads, updateLeadStatus, type LeadStatus } from "@/lib/leads-store";
+import {
+  deleteLead,
+  listLeads,
+  updateLeadStatus,
+  type LeadStatus,
+} from "@/lib/leads-store";
 
 const STATUSES: LeadStatus[] = ["new", "in_progress", "done"];
 
@@ -45,4 +50,32 @@ export async function PATCH(request: Request, context: Ctx) {
     return NextResponse.json({ ok: false, error: "Заявка не найдена" }, { status: 404 });
   }
   return NextResponse.json({ ok: true, lead });
+}
+
+export async function DELETE(request: Request, context: Ctx) {
+  const { slug } = await context.params;
+  if (!verifyAdminPath(slug)) {
+    return NextResponse.json({ ok: false, error: "Not found" }, { status: 404 });
+  }
+  if (!(await isAdminRequest())) {
+    return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
+  }
+
+  let body: { id?: string };
+  try {
+    body = (await request.json()) as { id?: string };
+  } catch {
+    return NextResponse.json({ ok: false, error: "Некорректный JSON" }, { status: 400 });
+  }
+
+  const id = typeof body.id === "string" ? body.id.trim() : "";
+  if (!id) {
+    return NextResponse.json({ ok: false, error: "Нужен id" }, { status: 400 });
+  }
+
+  const ok = await deleteLead(id);
+  if (!ok) {
+    return NextResponse.json({ ok: false, error: "Заявка не найдена" }, { status: 404 });
+  }
+  return NextResponse.json({ ok: true });
 }

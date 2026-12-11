@@ -728,3 +728,44 @@ export async function getContactById(
     .get(id) as ContactRow | undefined;
   return row ? contactFromRow(row) : undefined;
 }
+
+/** Delete contacts (+ their send logs). Call leads with same ogrn are removed too. */
+export async function deleteOutreachContacts(
+  ids: string[],
+): Promise<{ deleted: number }> {
+  ensureAppSchema();
+  const unique = Array.from(
+    new Set(ids.map((id) => id.trim()).filter(Boolean)),
+  );
+  if (unique.length === 0) return { deleted: 0 };
+
+  const db = getDb();
+  const getOgrn = db.prepare(
+    `SELECT ogrn FROM outreach_contacts WHERE id = ?`,
+  );
+  const delSends = db.prepare(
+    `DELETE FROM outreach_sends WHERE contact_id = ?`,
+  );
+  const delContact = db.prepare(`DELETE FROM outreach_contacts WHERE id = ?`);
+  const delCallAttempts = db.prepare(
+    `DELETE FROM call_attempts WHERE call_lead_id IN (SELECT id FROM call_leads WHERE ogrn = ?)`,
+  );
+  const delCallLead = db.prepare(`DELETE FROM call_leads WHERE ogrn = ?`);
+
+  let deleted = 0;
+  const tx = db.transaction(() => {
+    for (const id of unique) {
+      const row = getOgrn.get(id) as { ogrn: string } | undefined;
+      if (!row) continue;
+      delSends.run(id);
+      const r = delContact.run(id);
+      if (r.changes > 0) {
+        deleted += 1;
+        delCallAttempts.run(row.ogrn);
+        delCallLead.run(row.ogrn);
+      }
+    }
+  });
+  tx();
+  return { deleted };
+}
