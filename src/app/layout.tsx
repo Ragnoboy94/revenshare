@@ -30,14 +30,14 @@ export const metadata: Metadata = {
     index: true,
     follow: true,
   },
-  // Google SERP ignores SVG favicons — need ico/png ≥48px.
+  // SVG for browsers; ico/png ≥48 only for Google SERP / legacy (SVG там не берёт).
   icons: {
     icon: [
+      { url: "/icon.svg", type: "image/svg+xml" },
       { url: "/favicon.ico", sizes: "48x48" },
-      { url: "/icon.png", type: "image/png", sizes: "48x48" },
-      { url: "/icon-192.png", type: "image/png", sizes: "192x192" },
+      { url: "/icon-48.png", type: "image/png", sizes: "48x48" },
     ],
-    apple: [{ url: "/apple-icon.png", sizes: "180x180", type: "image/png" }],
+    apple: [{ url: "/apple-icon", sizes: "180x180", type: "image/png" }],
   },
   openGraph: {
     title: SEO.title,
