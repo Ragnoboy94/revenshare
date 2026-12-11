@@ -203,6 +203,22 @@
   gap: 0.4rem;
 }
 
+.batchRow {
+  display: grid;
+  gap: 0.35rem;
+  margin-top: 0.65rem;
+  padding-top: 0.55rem;
+  border-top: 1px solid var(--line);
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+  font-weight: 650;
+}
+
+.batchRow input[type="range"] {
+  width: min(100%, 320px);
+  accent-color: var(--accent);
+}
+
 .btn,
 .btnPrimary,
 .btnGhost {

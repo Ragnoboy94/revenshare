@@ -26,7 +26,17 @@ type Meta = {
     to?: string;
     found?: number;
     added?: number;
+    skipped?: number;
+    startPage?: number;
+    nextPage?: number;
+    hasMore?: boolean;
     error?: string;
+  };
+  scanCursor?: {
+    from: string;
+    to: string;
+    nextPage: number;
+    hasMore: boolean;
   };
   counts: {
     all: number;
@@ -233,6 +243,7 @@ export function AdminOutreach({ apiBase }: Props) {
   const [selected, setSelected] = useState<Record<string, boolean>>({});
   const [previewMode, setPreviewMode] = useState<"html" | "text">("html");
   const [busy, setBusy] = useState<string | null>(null);
+  const [scanBatchSize, setScanBatchSize] = useState(100);
   const [error, setError] = useState("");
   const [info, setInfo] = useState("");
   const [processResult, setProcessResult] = useState<string>("");
@@ -549,7 +560,12 @@ export function AdminOutreach({ apiBase }: Props) {
       | "retry_send"
       | "tick"
       | "schedule_preview",
-    extra?: { contactIds?: string[]; contactId?: string },
+    extra?: {
+      contactIds?: string[];
+      contactId?: string;
+      maxItems?: number;
+      resetCursor?: boolean;
+    },
   ) {
     setBusy(action);
     setError("");
@@ -566,6 +582,12 @@ export function AdminOutreach({ apiBase }: Props) {
           q,
           contactIds: extra?.contactIds,
           contactId: extra?.contactId,
+          maxItems:
+            action === "scan"
+              ? (extra?.maxItems ?? scanBatchSize)
+              : undefined,
+          resetCursor:
+            action === "scan" ? Boolean(extra?.resetCursor) : undefined,
         }),
       });
       const json = await readJson<{
@@ -584,6 +606,10 @@ export function AdminOutreach({ apiBase }: Props) {
         result?: {
           added?: number;
           found?: number;
+          skipped?: number;
+          startPage?: number;
+          nextPage?: number;
+          hasMore?: boolean;
           processed?: number;
           withEmail?: number;
           error?: string;
@@ -605,15 +631,23 @@ export function AdminOutreach({ apiBase }: Props) {
       }
 
       if (action === "scan") {
-        const msg = `Сканирование завершено · найдено ${json?.result?.found ?? 0} · новых ${json?.result?.added ?? 0}`;
+        const r = json?.result;
+        const parts = [
+          `набрано ${r?.found ?? 0}`,
+          `новых ${r?.added ?? 0}`,
+          `пропущено известных ${r?.skipped ?? 0}`,
+          `стр. ${r?.startPage ?? "?"}→${r?.nextPage ?? "?"}`,
+        ];
+        if (r?.hasMore === false) parts.push("конец выдачи");
+        const msg = `Сканирование завершено · ${parts.join(" · ")}`;
         setProcessResult(msg);
         setInfo(msg);
       } else if (action === "enrich") {
         setProcessResult(
-          `Email: обработано ${json?.result?.processed ?? 0}, с почтой ${json?.result?.withEmail ?? 0}`,
+          `Данные: обработано ${json?.result?.processed ?? 0}, с почтой ${json?.result?.withEmail ?? 0}`,
         );
         setInfo(
-          `Email: обработано ${json?.result?.processed ?? 0}, с почтой ${json?.result?.withEmail ?? 0}`,
+          `Данные: обработано ${json?.result?.processed ?? 0}, с почтой ${json?.result?.withEmail ?? 0}`,
         );
       } else if (action === "send" || action === "retry_send") {
         setSendResult({
@@ -681,7 +715,7 @@ export function AdminOutreach({ apiBase }: Props) {
     ? busy === "scan"
       ? "Сканирование Checko…"
       : busy === "enrich"
-        ? "Получение email…"
+        ? "Получение данных…"
         : busy === "send" || busy === "retry_send"
           ? "Отправка…"
           : busy === "test_send"
@@ -833,8 +867,18 @@ export function AdminOutreach({ apiBase }: Props) {
                       Поиск новых организаций
                     </h3>
                     <p className={styles.cardHint}>
+                      Новые юрлица за 21 день по выбранным ОКВЭД. Известные ОГРН
+                      пропускает, листает дальше; упёрлись в конец — со следующего
+                      скана снова с 1-й страницы.
+                    </p>
+                    <p className={styles.cardHint}>
                       Последнее сканирование: {formatDate(meta?.lastScanAt)} ·
                       Enrich: {formatDate(meta?.lastEnrichAt)}
+                      {meta?.scanCursor
+                        ? meta.scanCursor.hasMore
+                          ? ` · дальше со стр. ${meta.scanCursor.nextPage}`
+                          : " · конец выдачи, следующий скан с начала"
+                        : ""}
                     </p>
                   </div>
                   <div className={styles.actions}>
@@ -855,11 +899,27 @@ export function AdminOutreach({ apiBase }: Props) {
                       onClick={() => runAction("enrich")}
                     >
                       {busy === "enrich"
-                        ? "Email…"
-                        : `Получить email (${meta?.counts.pending ?? 0})`}
+                        ? "Данные…"
+                        : `Получить данные (${meta?.counts.pending ?? 0})`}
                     </button>
                   </div>
                 </div>
+                <label className={styles.batchRow}>
+                  <span>
+                    Новых за проход: <strong>{scanBatchSize}</strong>
+                  </span>
+                  <input
+                    type="range"
+                    min={25}
+                    max={200}
+                    step={25}
+                    value={scanBatchSize}
+                    disabled={busy !== null}
+                    onChange={(e) =>
+                      setScanBatchSize(Number(e.target.value) || 100)
+                    }
+                  />
+                </label>
                 {busy === "scan" || busy === "enrich" ? (
                   <div className={styles.busyBox}>
                     Выполняется · {stateLine}
@@ -1946,7 +2006,7 @@ export function AdminOutreach({ apiBase }: Props) {
                     ) : null}
                     {lastTickResult.enrich ? (
                       <div>
-                        Email: {lastTickResult.enrich.withEmail}/
+                        Данные: {lastTickResult.enrich.withEmail}/
                         {lastTickResult.enrich.processed}
                         {lastTickResult.enrich.error
                           ? ` · ${lastTickResult.enrich.error}`

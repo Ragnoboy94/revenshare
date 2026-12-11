@@ -143,7 +143,7 @@ export async function previewOutreachTick(): Promise<OutreachTickPreview> {
       },
       {
         id: "enrich",
-        label: "Получить email",
+        label: "Получить данные",
         enabled: cfg.schedule.autoEnrich,
         detail: cfg.schedule.autoEnrich
           ? `До ${cfg.enrichPerJob} контактов за тик`

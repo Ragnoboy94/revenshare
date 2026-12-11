@@ -160,6 +160,7 @@ export function ensureAppSchema(): void {
       email TEXT,
       emails_json TEXT NOT NULL DEFAULT '[]',
       phone TEXT,
+      phones_json TEXT NOT NULL DEFAULT '[]',
       okved_code TEXT,
       okved_name TEXT,
       status TEXT NOT NULL,
@@ -170,6 +171,44 @@ export function ensureAppSchema(): void {
       last_error TEXT
     );
     CREATE INDEX IF NOT EXISTS idx_outreach_status ON outreach_contacts (status);
+
+    CREATE TABLE IF NOT EXISTS call_leads (
+      id TEXT PRIMARY KEY NOT NULL,
+      ogrn TEXT NOT NULL UNIQUE,
+      outreach_contact_id TEXT,
+      inn TEXT,
+      name TEXT NOT NULL,
+      short_name TEXT,
+      phone TEXT NOT NULL,
+      phones_json TEXT NOT NULL DEFAULT '[]',
+      okved_code TEXT,
+      okved_name TEXT,
+      registered_at TEXT,
+      checko_url TEXT NOT NULL DEFAULT '',
+      status TEXT NOT NULL DEFAULT 'new',
+      next_call_at TEXT,
+      attempts_count INTEGER NOT NULL DEFAULT 0,
+      last_attempt_at TEXT,
+      last_disposition TEXT,
+      notes TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_call_leads_status ON call_leads (status);
+    CREATE INDEX IF NOT EXISTS idx_call_leads_next ON call_leads (next_call_at);
+    CREATE INDEX IF NOT EXISTS idx_call_leads_ogrn ON call_leads (ogrn);
+
+    CREATE TABLE IF NOT EXISTS call_attempts (
+      id TEXT PRIMARY KEY NOT NULL,
+      call_lead_id TEXT NOT NULL REFERENCES call_leads(id) ON DELETE CASCADE,
+      called_at TEXT NOT NULL,
+      phone_used TEXT,
+      disposition TEXT NOT NULL,
+      note TEXT NOT NULL DEFAULT '',
+      callback_at TEXT
+    );
+    CREATE INDEX IF NOT EXISTS idx_call_attempts_lead ON call_attempts (call_lead_id);
+    CREATE INDEX IF NOT EXISTS idx_call_attempts_called ON call_attempts (called_at DESC);
 
     CREATE TABLE IF NOT EXISTS outreach_sends (
       id TEXT PRIMARY KEY NOT NULL,
@@ -203,6 +242,7 @@ export function ensureAppSchema(): void {
   ensureColumn(db, "leads", "consent_ip", "TEXT");
   ensureColumn(db, "outreach_contacts", "okved_code", "TEXT");
   ensureColumn(db, "outreach_contacts", "okved_name", "TEXT");
+  ensureColumn(db, "outreach_contacts", "phones_json", "TEXT NOT NULL DEFAULT '[]'");
 
   importLegacyJson(db);
   g.__revenshareDbReady = true;

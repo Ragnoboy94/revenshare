@@ -133,6 +133,8 @@ export async function POST(request: Request, context: Ctx) {
     contactIds?: string[];
     contactId?: string;
     limit?: number;
+    maxItems?: number;
+    resetCursor?: boolean;
     page?: number;
     pageSize?: number;
     filter?: OutreachContactFilter;
@@ -162,7 +164,10 @@ export async function POST(request: Request, context: Ctx) {
       return jobBusyResponse();
     }
     try {
-      const result = await runOutreachScan();
+      const maxItems =
+        typeof body.maxItems === "number" ? body.maxItems : undefined;
+      const resetCursor = body.resetCursor === true;
+      const result = await runOutreachScan({ maxItems, resetCursor });
       finishOutreachJob(result.ok ? undefined : result.error);
       return NextResponse.json({
         ...(await snapshot(pageOpts)),
@@ -182,7 +187,7 @@ export async function POST(request: Request, context: Ctx) {
   }
 
   if (action === "enrich") {
-    if (!beginOutreachJob("enrich", "Получение email…")) {
+    if (!beginOutreachJob("enrich", "Получение данных…")) {
       return jobBusyResponse();
     }
     try {

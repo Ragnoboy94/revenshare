@@ -12,11 +12,12 @@ import type { Board } from "@/lib/boards-shared";
 import type { DemoPublic } from "@/lib/demo-public";
 import type { Lead, LeadStatus } from "@/lib/leads-store";
 import { AdminBoards } from "./AdminBoards";
+import { AdminCalls } from "./AdminCalls";
 import { AdminOutreach } from "./AdminOutreach";
 import styles from "./AdminPanel.module.css";
 
 type DemoRow = DemoPublic;
-type SectionId = "leads" | "chats" | "demos" | "boards" | "outreach";
+type SectionId = "leads" | "chats" | "demos" | "boards" | "outreach" | "calls";
 
 type ChatSummary = {
   id: string;
@@ -51,6 +52,7 @@ const NAV: NavItem[] = [
   { id: "demos", label: "Демо" },
   { id: "boards", label: "Доски" },
   { id: "outreach", label: "Рассылка" },
+  { id: "calls", label: "Звонки" },
 ];
 
 type Props = {
@@ -81,6 +83,7 @@ const SEARCH_PLACEHOLDER: Record<SectionId, string> = {
   demos: "Slug или название…",
   boards: "Проект или клиент…",
   outreach: "Компания, email, ОГРН…",
+  calls: "Компания, ИНН, телефон…",
 };
 
 const SECTION_TITLE: Record<SectionId, string> = {
@@ -89,6 +92,7 @@ const SECTION_TITLE: Record<SectionId, string> = {
   demos: "Демо",
   boards: "Доски",
   outreach: "Рассылка",
+  calls: "Звонки",
 };
 
 function formatDate(iso: string): string {
@@ -142,6 +146,7 @@ export function AdminPanel({
   const [section, setSection] = useState<SectionId>("leads");
   const [menuOpen, setMenuOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const [callsDue, setCallsDue] = useState(0);
   const searchRef = useRef<HTMLInputElement>(null);
   const apiBase = `/api/a/${pathSlug}`;
 
@@ -181,7 +186,19 @@ export function AdminPanel({
   }
 
   useEffect(() => {
-    if (authed) void refreshChats();
+    if (!authed) return;
+    void refreshChats();
+    void (async () => {
+      try {
+        const res = await fetch(`${apiBase}/calls?filter=due&limit=1`);
+        const json = (await res.json()) as { ok?: boolean; stats?: { due?: number } };
+        if (res.ok && json.ok && typeof json.stats?.due === "number") {
+          setCallsDue(json.stats.due);
+        }
+      } catch {
+        /* ignore */
+      }
+    })();
     // только при входе / первой загрузке
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [authed]);
@@ -228,6 +245,7 @@ export function AdminPanel({
     if (id === "chats") return chats.length;
     if (id === "boards") return counts.openWishes > 0 ? counts.openWishes : counts.boards;
     if (id === "outreach") return 0;
+    if (id === "calls") return callsDue;
     return demos.length;
   }
 
@@ -548,7 +566,7 @@ export function AdminPanel({
           </button>
           <h1 className={styles.barTitle}>{title}</h1>
 
-          {section !== "outreach" ? (
+          {section !== "outreach" && section !== "calls" ? (
             <input
               ref={searchRef}
               className={styles.search}
@@ -592,7 +610,9 @@ export function AdminPanel({
                     ? `${counts.demosRunning} online · ${visibleDemos.length}`
                     : section === "boards"
                       ? `${counts.openWishes} пожеланий · ${boards.length}`
-                      : "Checko → email → письмо"}
+                      : section === "calls"
+                        ? "Checko → телефон → прозвон"
+                        : "Checko → email → письмо"}
             </span>
             {section === "demos" ? (
               <button type="button" className={styles.btn} onClick={() => refreshDemos()}>
@@ -937,6 +957,10 @@ export function AdminPanel({
 
           {section === "outreach" ? (
             <AdminOutreach apiBase={apiBase} />
+          ) : null}
+
+          {section === "calls" ? (
+            <AdminCalls apiBase={apiBase} onStats={(s) => setCallsDue(s.due)} />
           ) : null}
         </div>
       </div>

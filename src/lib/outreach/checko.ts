@@ -123,6 +123,9 @@ export type CheckoScanResult = {
   nextPage: number;
   hasMore: boolean;
   totalOnSite?: number;
+  /** Сколько ОГРН пропущено как уже известные (skipOgrns) за проход. */
+  skippedKnown?: number;
+  startPage?: number;
 };
 
 function sleep(ms: number): Promise<void> {
@@ -726,6 +729,7 @@ async function scanCheckoNewRegistrationsUnlocked(
   let hasMore = true;
   let totalOnSite: number | undefined;
   let nextPage = startPage;
+  let skippedKnown = 0;
 
   try {
     await gotoCheckoPage(page, `${CHECKO_BASE}${CHECKO_ADVANCED_PATH}`);
@@ -794,6 +798,7 @@ async function scanCheckoNewRegistrationsUnlocked(
         if (companies.length >= maxItems) break;
         if (skip.has(item.ogrn)) {
           pageSkip += 1;
+          skippedKnown += 1;
           continue;
         }
         skip.add(item.ogrn);
@@ -826,11 +831,13 @@ async function scanCheckoNewRegistrationsUnlocked(
         `[checko] page ${pageNum}: +${pageNew} new, ${pageSkip} skip, total=${list.total}`
       );
 
-      if (pageNew === 0) consecutiveEmptyNewPages += 1;
+      // Не стопаемся на страницах, где всё просто skip известных ОГРН —
+      // иначе после первой сотни скан «залипает» и не идёт дальше.
+      if (list.items.length === 0) consecutiveEmptyNewPages += 1;
       else consecutiveEmptyNewPages = 0;
       if (consecutiveEmptyNewPages >= emptyPagesStop) {
         checkoDebugWarn(
-          `[checko] ${consecutiveEmptyNewPages} страниц подряд без новых — стоп прохода`
+          `[checko] ${consecutiveEmptyNewPages} пустых страниц подряд — стоп прохода`
         );
         hasMore = false;
         break;
@@ -858,15 +865,19 @@ async function scanCheckoNewRegistrationsUnlocked(
     nextPage,
     hasMore,
     totalOnSite,
+    skippedKnown,
+    startPage,
   };
   logCheckoScan("scan_done", {
     dateFrom,
     dateTo,
     pagesFetched,
     companies: companies.length,
+    skippedKnown,
     totalOnSite: totalOnSite ?? null,
     hasMore,
     nextPage,
+    startPage,
   });
   return result;
 }
