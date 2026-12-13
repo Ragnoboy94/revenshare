@@ -11,6 +11,7 @@ import Link from "next/link";
 import type { Board } from "@/lib/boards-shared";
 import type { DemoPublic } from "@/lib/demo-public";
 import type { Lead, LeadStatus } from "@/lib/leads-store";
+import { formatClientIp } from "@/lib/client-ip";
 import { AdminBoards } from "./AdminBoards";
 import { AdminCalls } from "./AdminCalls";
 import { AdminOutreach } from "./AdminOutreach";
@@ -78,7 +79,7 @@ const DEMO_STATUS_LABEL: Record<DemoRow["status"], string> = {
 };
 
 const SEARCH_PLACEHOLDER: Record<SectionId, string> = {
-  leads: "Имя, телефон или email, чем занимаетесь…",
+  leads: "Имя, телефон, email, IP…",
   chats: "Текст или IP…",
   demos: "Slug или название…",
   boards: "Проект или клиент…",
@@ -224,7 +225,7 @@ export function AdminPanel({
     return leads.filter((lead) => {
       if (filter !== "all" && lead.status !== filter) return false;
       return matchesQuery(
-        `${lead.name} ${lead.contact} ${lead.niche} ${lead.comment ?? ""}`,
+        `${lead.name} ${lead.contact} ${lead.niche} ${lead.comment ?? ""} ${lead.consentIp ?? ""}`,
         q,
       );
     });
@@ -675,6 +676,7 @@ export function AdminPanel({
                     <th>Имя</th>
                     <th className={styles.colContact}>Контакт</th>
                     <th className={styles.colNiche}>Чем занимается</th>
+                    <th className={styles.colIp}>IP</th>
                     <th className={styles.colLeadActions}>Статус</th>
                   </tr>
                 </thead>
@@ -700,6 +702,12 @@ export function AdminPanel({
                         </a>
                       </td>
                       <td className={styles.muted}>{lead.niche}</td>
+                      <td
+                        className={styles.mono}
+                        title={lead.consentIp || undefined}
+                      >
+                        {formatClientIp(lead.consentIp)}
+                      </td>
                       <td className={styles.colLeadActions}>
                         <div className={styles.leadActions}>
                           <select
@@ -747,9 +755,9 @@ export function AdminPanel({
                   >
                     ← К списку
                   </button>
-                  <span className={styles.meta}>
-                    {openChat.ip} · {openChat.messages.length} сообщ. ·{" "}
-                    {formatDate(openChat.updatedAt)}
+                  <span className={styles.meta} title={openChat.ip || undefined}>
+                    {formatClientIp(openChat.ip)} · {openChat.messages.length}{" "}
+                    сообщ. · {formatDate(openChat.updatedAt)}
                   </span>
                   <span className={styles.mono} title={openChat.id}>
                     {openChat.id.slice(0, 8)}…
@@ -823,7 +831,12 @@ export function AdminPanel({
                           {chat.preview}
                         </span>
                       </td>
-                      <td className={styles.mono}>{chat.ip}</td>
+                      <td
+                        className={styles.mono}
+                        title={chat.ip || undefined}
+                      >
+                        {formatClientIp(chat.ip)}
+                      </td>
                       <td className={styles.muted}>{chat.messageCount}</td>
                       <td className={styles.right}>
                         <div className={styles.actions}>

@@ -1,3 +1,5 @@
+export { clientIp, formatClientIp } from "@/lib/client-ip";
+
 type Bucket = { hits: number[] };
 
 const buckets = new Map<string, Bucket>();
@@ -22,12 +24,4 @@ export function rateLimit(
   bucket.hits.push(now);
   buckets.set(key, bucket);
   return { ok: true };
-}
-
-export function clientIp(request: Request): string {
-  const xf = request.headers.get("x-forwarded-for");
-  if (xf) return xf.split(",")[0]?.trim() || "unknown";
-  const real = request.headers.get("x-real-ip");
-  if (real) return real.trim();
-  return "unknown";
 }

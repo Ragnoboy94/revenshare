@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { validateLeadPayload } from "@/lib/lead-validate";
 import { addLead } from "@/lib/leads-store";
+import { formatClientIp } from "@/lib/client-ip";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
 
 export async function POST(request: Request) {
@@ -83,6 +84,7 @@ export async function POST(request: Request) {
     `<b>Контакт:</b> ${esc(contact)}`,
     `<b>Чем занимаетесь:</b> ${esc(niche)}`,
     comment ? `<b>Комментарий:</b> ${esc(comment)}` : null,
+    `<b>IP:</b> ${esc(formatClientIp(ip))}`,
   ]
     .filter(Boolean)
     .join("\n");
