@@ -7,10 +7,7 @@ type Turn = { role: "user" | "assistant"; content: string };
 type UiMsg = Turn | { role: "error"; content: string };
 
 const GREETING =
-  "Здравствуйте! Я ИИ-помощник RevenShare. Могу объяснить модель без предоплаты за разработку, 10% от оплаченных заказов с сайта или помочь понять, подойдёт ли она вашему бизнесу. Что хотите узнать?";
-
-const DISCLAIMER =
-  "Переписка носит информационный характер и не является офертой или юридической консультацией. Условия фиксируются в договоре.";
+  "Здравствуйте! Это автоматизированный справочный чат RevenShare. Могу объяснить модель без предоплаты за разработку, 10% от оплаченных заказов с сайта или помочь понять, подойдёт ли она вашему бизнесу. Что хотите узнать?";
 
 const MAX_CHARS = 300;
 const SEND_COOLDOWN_MS = 1000;
@@ -153,12 +150,15 @@ export function SiteChatWidget() {
         className={`${styles.panel}${open ? ` ${styles.panelOpen}` : ""}`}
         id={panelId}
         role="dialog"
-        aria-label="Справка RevenShare"
+        aria-label="Справочный чат RevenShare"
         aria-hidden={!open}
         inert={!open || undefined}
       >
         <div className={styles.head}>
-          <p className={styles.headTitle}>RevenShare</p>
+          <div>
+            <p className={styles.headTitle}>Справочный чат RevenShare</p>
+            <p className={styles.headSub}>Автоматизированные ответы по условиям</p>
+          </div>
           <button
             type="button"
             className={styles.close}
@@ -196,13 +196,20 @@ export function SiteChatWidget() {
           {busy ? <div className={`${styles.bubble} ${styles.bubbleBot} ${styles.typing}`}>Минутку…</div> : null}
         </div>
 
-        <p className={styles.disclaimer}>{DISCLAIMER}</p>
+        <p className={styles.disclaimer}>
+          Сообщения сохраняются для работы чата и истории. Не отправляйте пароли и платёжные
+          данные. ПДн — по{" "}
+          <a href="/privacy" target="_blank" rel="noopener noreferrer">
+            Политике
+          </a>
+          .
+        </p>
 
         <form className={styles.form} onSubmit={onSubmit}>
           <div className={styles.inputWrap}>
             <input
               ref={inputRef}
-              className={styles.input}
+              className={`${styles.input} ym-disable-keys ym-hide-content`}
               value={input}
               onChange={(e) => setInput(e.target.value.slice(0, MAX_CHARS))}
               placeholder="Спросите про условия…"
@@ -226,7 +233,7 @@ export function SiteChatWidget() {
         className={`${styles.fab}${open ? ` ${styles.fabOpen}` : ""}`}
         aria-expanded={open}
         aria-controls={panelId}
-        aria-label="Открыть справку"
+        aria-label="Открыть справочный чат"
         tabIndex={open ? -1 : undefined}
         onClick={() => setOpen(true)}
       >

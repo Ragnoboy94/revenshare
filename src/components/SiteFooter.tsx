@@ -53,6 +53,8 @@ export function SiteFooter() {
           <p className={styles.legalLinks}>
             <Link href="/privacy">Политика ПДн</Link>
             <span aria-hidden="true"> · </span>
+            <Link href="/personal-data-consent">Согласие на ПДн</Link>
+            <span aria-hidden="true"> · </span>
             <Link href="/usloviya-sotrudnichestva">Условия сотрудничества</Link>
             <span aria-hidden="true"> · </span>
             <Link href="/blog">Блог</Link>

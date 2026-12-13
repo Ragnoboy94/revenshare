@@ -70,6 +70,13 @@
   letter-spacing: -0.02em;
 }
 
+.headSub {
+  margin: 0.2rem 0 0;
+  font-size: 0.78rem;
+  line-height: 1.35;
+  opacity: 0.88;
+}
+
 .close {
   flex-shrink: 0;
   width: 2rem;
@@ -169,12 +176,22 @@
 
 .disclaimer {
   margin: 0;
-  padding: 0.45rem 1rem 0.55rem;
-  font-size: 0.68rem;
-  line-height: 1.4;
+  padding: 0.35rem 0.85rem 0.4rem;
+  font-size: 0.62rem;
+  line-height: 1.35;
   color: var(--ink-faint);
   background: var(--bg-elevated);
   border-top: 1px solid var(--line);
+}
+
+.disclaimer a {
+  color: var(--accent-deep);
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.disclaimer a:hover {
+  color: var(--accent);
 }
 
 .form {

@@ -177,6 +177,7 @@ export function LeadForm() {
               required
               maxLength={80}
               placeholder=" "
+              className="ym-disable-keys ym-hide-content"
             />
             <span className={styles.float}>Имя</span>
           </label>
@@ -192,6 +193,7 @@ export function LeadForm() {
               placeholder=" "
               value={contact}
               onChange={(e) => setContact(maskContactInput(e.target.value, contact))}
+              className="ym-disable-keys ym-hide-content"
             />
             <span className={styles.float}>Телефон или email</span>
             {contactHint ? (
@@ -202,12 +204,25 @@ export function LeadForm() {
           </label>
 
           <label className={styles.field}>
-            <input name="niche" type="text" required maxLength={160} placeholder=" " />
+            <input
+              name="niche"
+              type="text"
+              required
+              maxLength={160}
+              placeholder=" "
+              className="ym-disable-keys ym-hide-content"
+            />
             <span className={styles.float}>Чем занимаетесь</span>
           </label>
 
           <label className={`${styles.field} ${styles.fieldArea}`}>
-            <textarea name="comment" rows={2} maxLength={1000} placeholder=" " />
+            <textarea
+              name="comment"
+              rows={2}
+              maxLength={1000}
+              placeholder=" "
+              className="ym-disable-keys ym-hide-content"
+            />
             <span className={styles.float}>Комментарий (необязательно)</span>
           </label>
 
@@ -220,12 +235,11 @@ export function LeadForm() {
               required
             />
             <span>
-              Даю согласие на обработку персональных данных для связи по заявке на
-              условиях{" "}
-              <a href="/privacy" target="_blank" rel="noopener noreferrer">
-                политики обработки персональных данных
+              Я согласен на обработку персональных данных для рассмотрения заявки и связи со
+              мной.{" "}
+              <a href="/personal-data-consent" target="_blank" rel="noopener noreferrer">
+                Подробнее
               </a>
-              .
             </span>
           </label>
           <button

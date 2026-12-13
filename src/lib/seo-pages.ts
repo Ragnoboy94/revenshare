@@ -226,7 +226,14 @@ export const PAGE_SEO = {
   privacy: {
     path: "/privacy",
     title: "Политика обработки персональных данных",
-    description: "Соглашение на обработку персональных данных RevenShare.",
+    description:
+      "Политика обработки персональных данных RevenShare: заявки, справочный чат, аналитика и права субъектов.",
+  },
+  personalDataConsent: {
+    path: "/personal-data-consent",
+    title: "Согласие на обработку персональных данных",
+    description:
+      "Согласие на обработку персональных данных для рассмотрения заявки и связи по проекту RevenShare.",
   },
   cooperation: {
     path: "/usloviya-sotrudnichestva",
@@ -289,6 +296,7 @@ export function allPublicPaths(): { path: string; priority: number; changeFreque
     { path: PAGE_SEO.blogBuyout.path, priority: 0.65, changeFrequency: "monthly" },
     { path: PAGE_SEO.blogDemo.path, priority: 0.65, changeFrequency: "monthly" },
     { path: PAGE_SEO.privacy.path, priority: 0.3, changeFrequency: "yearly" },
+    { path: PAGE_SEO.personalDataConsent.path, priority: 0.3, changeFrequency: "yearly" },
     { path: PAGE_SEO.cooperation.path, priority: 0.3, changeFrequency: "yearly" },
   ];
 }

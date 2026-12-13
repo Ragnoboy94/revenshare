@@ -1,7 +1,7 @@
 /** Shared lead validation / sanitization (client + server). Phone or email. */
 
 /** Version of the privacy-consent wording shown next to the form checkbox. */
-export const PRIVACY_CONSENT_VERSION = "2026-12-10-v4";
+export const PRIVACY_CONSENT_VERSION = "2026-12-13-v5";
 
 const CONTROL = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g;
 const TAGS = /<\/?[a-z][^>]*>/gi;

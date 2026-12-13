@@ -32,6 +32,7 @@ export const FOOTER_COMPANY: NavItem[] = [
   { href: "/kejsy", label: "Кейсы" },
   { href: "/blog", label: "Блог" },
   { href: "/privacy", label: "Политика ПДн" },
+  { href: "/personal-data-consent", label: "Согласие на ПДн" },
   { href: "/#lead", label: "Обсудить проект" },
 ];
 
