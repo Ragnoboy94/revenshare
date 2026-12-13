@@ -91,10 +91,13 @@ export async function POST(request: Request) {
 
   const token = process.env.TELEGRAM_BOT_TOKEN;
   const chatId = process.env.TELEGRAM_CHAT_ID;
+  const telegramApiBase = (
+    process.env.TELEGRAM_API_BASE?.trim() || "https://api.telegram.org"
+  ).replace(/\/$/, "");
 
   if (token && chatId) {
     try {
-      const tg = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+      const tg = await fetch(`${telegramApiBase}/bot${token}/sendMessage`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -103,7 +106,7 @@ export async function POST(request: Request) {
           parse_mode: "HTML",
           disable_web_page_preview: true,
         }),
-        signal: AbortSignal.timeout(8_000),
+        signal: AbortSignal.timeout(12_000),
       });
       if (!tg.ok) {
         console.error("Telegram send failed:", await tg.text());
